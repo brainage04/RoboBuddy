@@ -18,8 +18,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(AnvilMenu.class)
 public abstract class AnvilMenuMixin {
-    private static final int REPAIR_LEVEL_COST = 1;
-
     @Shadow @Final private DataSlot cost;
 
     @Shadow private int repairItemCountCost;
@@ -31,7 +29,7 @@ public abstract class AnvilMenuMixin {
         if (RobotCoreRepair.isDamagedCore(input)
                 && RobotCoreRepair.isRepairMaterial(menu.getSlot(1).getItem())) {
             menu.getSlot(2).set(RobotCoreRepair.repaired(input));
-            this.cost.set(REPAIR_LEVEL_COST);
+            this.cost.set(RobotCoreRepair.LEVEL_COST);
             this.repairItemCountCost = RobotCoreRepair.MATERIAL_COUNT;
         }
     }

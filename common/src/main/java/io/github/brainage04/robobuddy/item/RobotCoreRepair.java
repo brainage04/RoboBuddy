@@ -12,6 +12,9 @@ public final class RobotCoreRepair {
     /** Ingots one repair takes; the crafting recipe asks for the same count. */
     public static final int MATERIAL_COUNT = 2;
 
+    /** Experience levels an anvil repair costs. */
+    public static final int LEVEL_COST = 1;
+
     private RobotCoreRepair() {}
 
     public static boolean isDamagedCore(final @NotNull ItemStack stack) {
