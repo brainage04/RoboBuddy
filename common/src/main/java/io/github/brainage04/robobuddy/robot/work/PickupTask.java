@@ -54,7 +54,10 @@ public final class PickupTask extends WorkTask {
         if (this.target == null) {
             return false;
         }
-        this.walkTo(this.target);
+        if (!this.walkTo(this.target) && this.target.distanceToSqr(robot) > PICKUP_DISTANCE_SQR) {
+            this.context.block(this.target.blockPosition());
+            return false;
+        }
         return true;
     }
 

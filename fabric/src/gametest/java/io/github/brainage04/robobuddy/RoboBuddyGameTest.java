@@ -70,6 +70,11 @@ public class RoboBuddyGameTest {
     }
 
     @GameTest(maxTicks = 400)
+    public void fetchStopsAtDestinationCapacity(final GameTestHelper helper) {
+        RoboBuddyGameTests.fetchStopsAtDestinationCapacity(helper);
+    }
+
+    @GameTest(maxTicks = 400)
     public void collectsAndStashesDrops(final GameTestHelper helper) {
         RoboBuddyGameTests.collectsAndStashesDrops(helper);
     }

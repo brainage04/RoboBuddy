@@ -67,7 +67,11 @@ public final class HarvestTask extends WorkTask {
     @Override
     public boolean tick() {
         final BlockPos pos = this.target;
-        if (pos == null || !this.isMature(pos) || ++this.ticks > MAX_TICKS) {
+        if (pos == null || !this.isMature(pos)) {
+            return true;
+        }
+        if (++this.ticks > MAX_TICKS) {
+            this.context.block(pos);
             return true;
         }
         if (!this.context.isNear(pos)) {

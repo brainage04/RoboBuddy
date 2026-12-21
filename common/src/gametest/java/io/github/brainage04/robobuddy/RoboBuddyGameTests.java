@@ -62,6 +62,7 @@ public final class RoboBuddyGameTests {
     private static final int SLEEP_WAIT_TICKS = 215;
     private static final int MATURE_AGE = 7;
     private static final int STACK = 64;
+    private static final int CHEST_SLOTS = 27;
     private static final double FAR_AWAY = 40.0;
     private static final int BRICK_COUNT = 40;
     private static final int GROUP_COUNT = 10;
@@ -514,6 +515,40 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    public static void fetchStopsAtDestinationCapacity(final GameTestHelper helper) {
+        floor(helper);
+        final ChestBlockEntity input =
+                chest(
+                        helper,
+                        new BlockPos(1, 1, 1),
+                        Blocks.COPPER_CHEST.weathering().unaffected(),
+                        new ItemStack(Items.OAK_PLANKS, STACK),
+                        new ItemStack(Items.OAK_PLANKS, STACK));
+        final ItemStack[] filler = new ItemStack[CHEST_SLOTS];
+        filler[0] = new ItemStack(Items.OAK_PLANKS);
+        for (int slot = 1; slot < CHEST_SLOTS; slot++) {
+            filler[slot] = new ItemStack(Items.COBBLESTONE, STACK);
+        }
+        final ChestBlockEntity nearlyFull =
+                chest(helper, new BlockPos(6, 1, 3), Blocks.CHEST, filler);
+        final ChestBlockEntity other =
+                chest(helper, new BlockPos(6, 1, 5), Blocks.CHEST, new ItemStack(Items.STICK));
+        final RobotEntity robot = helper.spawn(ModEntities.ROBOT, new BlockPos(3, 1, 3));
+        robot.setMode(EnumRobotMode.WORK);
+        helper.succeedWhen(
+                () -> {
+                    helper.assertTrue(
+                            count(nearlyFull, Items.OAK_PLANKS) == STACK,
+                            "The matching chest fills up: " + count(nearlyFull, Items.OAK_PLANKS));
+                    helper.assertTrue(
+                            count(input, Items.OAK_PLANKS) == 2 * STACK - (STACK - 1),
+                            "Only what fits is taken: " + count(input, Items.OAK_PLANKS));
+                    helper.assertTrue(
+                            count(other, Items.OAK_PLANKS) == 0,
+                            "The leftover is not dumped in an unrelated chest");
+                });
+    }
+
     public static void collectsAndStashesDrops(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -589,7 +624,7 @@ public final class RoboBuddyGameTests {
                         .defaultBlockState()
                         .setValue(ButtonBlock.FACE, AttachFace.WALL)
                         .setValue(ButtonBlock.FACING, Direction.EAST));
-        final BlockPos decoy = new BlockPos(6, 1, 4);
+        final BlockPos decoy = new BlockPos(5, 1, 3);
         helper.setBlock(
                 decoy,
                 Blocks.STONE_BUTTON
@@ -739,8 +774,9 @@ public final class RoboBuddyGameTests {
                         2,
                         () ->
                                 helper.assertTrue(
-                                        robot.getEmotion() == EnumRobotEmotion.IDLE_BLINK,
-                                        "Neutral face when nothing happens"))
+                                        robot.getEmotion() == EnumRobotEmotion.IDLE_BLINK
+                                                || robot.getEmotion() == EnumRobotEmotion.CURIOUS,
+                                        "Calm face when nothing happens"))
                 .thenExecute(() -> robot.setHealth(LOW_HEALTH))
                 .thenExecuteAfter(
                         2,

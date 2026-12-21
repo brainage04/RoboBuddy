@@ -62,6 +62,7 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
     private static final int LOW_HEALTH = 5;
     private static final double CENTER_OFFSET = 0.5;
     private static final int WORK_WAIT_TICKS = 300;
+    private static final int READY_TICKS = 20;
     private static final int WORK_PLANKS = 40;
     private static final int WORK_STONE = 64;
 
@@ -90,16 +91,23 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                 context,
                 ClientGameTestServers.flatServerProperties(),
                 "RoboBuddy GameTest",
-                server ->
-                        context.computeOnClient(
-                                client -> {
-                                    if (client.level == null || client.player == null) {
-                                        throw new AssertionError(
-                                                "The client must join the dedicated server");
-                                    }
-                                    return null;
-                                }));
-        ClientGameTestRecorder.startRecording(context);
+                server -> {
+                    context.computeOnClient(
+                            client -> {
+                                if (client.level == null || client.player == null) {
+                                    throw new AssertionError(
+                                            "The client must join the dedicated server");
+                                }
+                                return null;
+                            });
+                    ClientGameTestRecorder.startRecording(context);
+                    ClientGameTestRecorder.showStep(
+                            context,
+                            "robobuddy.ready",
+                            "RoboBuddy client GameTest",
+                            "client initializer and world ready");
+                    context.waitTicks(READY_TICKS);
+                });
         try (TestSingleplayerContext world =
                 context.worldBuilder()
                         .setUseConsistentSettings(false)
