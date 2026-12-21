@@ -4,15 +4,17 @@ import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** Harvests a fully grown crop and replants it at age 0. */
+/** Harvests a fully grown crop and replants it at age 0 for one seed. */
 public final class HarvestTask extends WorkTask {
     private static final int HORIZONTAL_RADIUS = 10;
     private static final int VERTICAL_RADIUS = 2;
@@ -99,7 +101,15 @@ public final class HarvestTask extends WorkTask {
         final List<ItemStack> drops =
                 Block.getDrops(state, this.context.level, pos, null, robot, ItemStack.EMPTY);
         this.context.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
-        this.context.level.setBlock(pos, crop.getStateForAge(0), Block.UPDATE_ALL);
+        final boolean replanted =
+                takeSeed(
+                        drops,
+                        robot.getInventory(),
+                        state.getCloneItemStack(this.context.level, pos, false));
+        this.context.level.setBlock(
+                pos,
+                replanted ? crop.getStateForAge(0) : Blocks.AIR.defaultBlockState(),
+                Block.UPDATE_ALL);
         for (final ItemStack drop : drops) {
             final ItemStack rest = robot.getInventory().addItem(drop);
             if (!rest.isEmpty()) {
@@ -113,5 +123,27 @@ public final class HarvestTask extends WorkTask {
                 this.context.level.addFreshEntity(entity);
             }
         }
+    }
+
+    /**
+     * Pays for a replant with one {@code seed} from {@code drops}, or else from {@code pouch}.
+     * Returns false and changes nothing when neither holds one.
+     */
+    public static boolean takeSeed(
+            final List<ItemStack> drops, final Container pouch, final ItemStack seed) {
+        for (final ItemStack drop : drops) {
+            if (!drop.isEmpty() && ItemStack.isSameItemSameComponents(drop, seed)) {
+                drop.shrink(1);
+                return true;
+            }
+        }
+        for (int slot = 0; slot < pouch.getContainerSize(); slot++) {
+            final ItemStack held = pouch.getItem(slot);
+            if (!held.isEmpty() && ItemStack.isSameItemSameComponents(held, seed)) {
+                held.shrink(1);
+                return true;
+            }
+        }
+        return false;
     }
 }

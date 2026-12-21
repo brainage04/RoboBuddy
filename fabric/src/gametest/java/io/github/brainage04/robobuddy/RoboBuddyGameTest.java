@@ -84,6 +84,16 @@ public class RoboBuddyGameTest {
         RoboBuddyGameTests.harvestsAndReplants(helper);
     }
 
+    @GameTest
+    public void replantingSpendsASeed(final GameTestHelper helper) {
+        RoboBuddyGameTests.replantingSpendsASeed(helper);
+    }
+
+    @GameTest
+    public void coreRefusesPlainPlacement(final GameTestHelper helper) {
+        RoboBuddyGameTests.coreRefusesPlainPlacement(helper);
+    }
+
     @GameTest(maxTicks = 400)
     public void pressesButtonAfterDelivery(final GameTestHelper helper) {
         RoboBuddyGameTests.pressesButtonAfterDelivery(helper);

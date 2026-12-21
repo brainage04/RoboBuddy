@@ -1,26 +1,28 @@
 # RoboBuddy
 
-RoboBuddy is a Fabric and NeoForge example mod for Minecraft 26.3 that new mods are generated from, building a Fabric JAR and a NeoForge JAR from one codebase.
+RoboBuddy is a Fabric mod for Minecraft 26.3 that adds a craftable robot companion which follows you, sorts your chests and shows how it feels on its face screen.
 
 ## Features
 
-- **Three modules**: `common` for mod logic, `fabric` and `neoforge` for thin loader entrypoints
-- **Example mod**: example commands, a Cloth Config config screen, mixins and an access widener
-- **GameTests**: example server and client GameTests for the sides the mod has
-- **One-shot setup**: a GitHub Actions workflow or `init.sh` renames everything to your mod and chooses `both`, `server` or `client`
-- **Release workflows**: build, GameTests and GitHub, Modrinth and CurseForge releases through MinecraftModConventions
+- **Robot Core**: crafted from 2 Amethyst Shards, Redstone Block, 2 Iron Blocks, Diamond, 2 Copper Ingots and Glowstone
+- **Assembly**: place a Robot Core on an Iron Block or any Copper Block (or use the core on the block) to build a companion that you own
+- **Taming**: a companion nobody owns joins whoever clicks it with an empty hand
+- **Modes**: Follow, Stay and Work, switched with an empty hand or sneak + use on your companion
+- **Healing**: hold an ore, ingot or gem on your companion to heal it (health points: redstone/lapis 2, amethyst/raw copper 3, raw iron/gold 4, copper ingot 5, iron/gold ingot 6, emerald/netherite scrap 8, diamond 12, netherite ingot 20)
+- **Sorting**: in Work mode it carries items from chests and barrels within 12 blocks to the container that already holds the same item or item group, and stashes the rest in a chest with room
+- **Farming**: in Work mode it harvests fully grown crops and replants each for one seed
+- **Redstone**: after a delivery it presses a button or lever next to the destination
+- **Pouch**: 9 slots, shown in its hand while it carries something
+- **Guard**: in Work mode it attacks hostile mobs inside its work area, creepers excepted
+- **Emotions**: face screen, antenna colour and poses for happy, curious, worried, working, sleeping and angry moods
+- **Damaged Robot Core**: a destroyed companion drops its core with name and mode, and fire, explosions, lightning and cacti cannot destroy the dropped core
+- **Core repair**: Damaged Robot Core + 2 Iron or Copper Ingots in a crafting grid or an anvil
 
 ## Requirements
 
 - Minecraft 26.3
 - Java 25+
-- Fabric Loader 0.19.5+ w/ [Fabric API](https://modrinth.com/mod/fabric-api) or NeoForge 26.3.0.99+
-- [Cloth Config](https://modrinth.com/mod/cloth-config) 26.3.159+
-- [Mod Menu](https://modrinth.com/mod/modmenu) (recommended: config button in the mods list)
-
-## Credits
-
-Workflow and script based on [nea89o](https://github.com/nea89o)'s [workflow](https://github.com/nea89o/Forge1.8.9Template/blob/master/.github/workflows/init.yml) and [script](https://github.com/nea89o/Forge1.8.9Template/blob/master/make-my-own.sh)
+- Fabric Loader 0.19.5+ w/ [Fabric API](https://modrinth.com/mod/fabric-api)
 
 ## Documentation
 
@@ -28,4 +30,4 @@ Workflow and script based on [nea89o](https://github.com/nea89o)'s [workflow](ht
 - [Releases](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/RELEASE.md)
 - [Modrinth publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/MODRINTH.md)
 - [CurseForge publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/CURSEFORGE.md)
-- [Development](docs/DEVELOPMENT.md) - modules, template setup and tests
+- [Development](docs/DEVELOPMENT.md) - modules, GameTests and generated textures

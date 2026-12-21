@@ -10,6 +10,7 @@ import io.github.brainage04.robobuddy.robot.EnumRobotMode;
 import io.github.brainage04.robobuddy.robot.RobotAssembly;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
 import io.github.brainage04.robobuddy.robot.RobotHealing;
+import io.github.brainage04.robobuddy.robot.work.HarvestTask;
 import io.github.brainage04.robobuddy.robot.work.SortingRules;
 import io.github.brainage04.robobuddy.robot.work.WorkContext;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -245,6 +246,28 @@ public final class RoboBuddyGameTests {
         helper.assertTrue(core.getCount() == 1, "Assembling uses up one core");
         helper.assertBlockPresent(Blocks.AIR, base);
         helper.assertEntityPresent(ModEntities.ROBOT, base);
+        helper.succeed();
+    }
+
+    public static void coreRefusesPlainPlacement(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer player = mockOwner(helper);
+        final BlockPos ground = new BlockPos(3, 1, 3);
+        helper.setBlock(ground, Blocks.STONE);
+        final ItemStack core = new ItemStack(ModItems.ROBOT_CORE);
+        core.set(DataComponents.CUSTOM_NAME, Component.literal("Bolt"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, core);
+        final BlockPos absolute = helper.absolutePos(ground);
+        final InteractionResult result =
+                core.useOn(
+                        new UseOnContext(
+                                player,
+                                InteractionHand.MAIN_HAND,
+                                new BlockHitResult(
+                                        Vec3.atCenterOf(absolute), Direction.UP, absolute, false)));
+        helper.assertTrue(result == InteractionResult.FAIL, "A core is never placed as a block");
+        helper.assertTrue(core.getCount() == 1, "The refused core stays in the hand");
+        helper.assertBlockPresent(Blocks.AIR, ground.above());
         helper.succeed();
     }
 
@@ -610,6 +633,7 @@ public final class RoboBuddyGameTests {
         helper.setBlock(young.below(), Blocks.FARMLAND);
         helper.setBlock(young, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 1));
         final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        robot.getInventory().addItem(new ItemStack(Items.WHEAT_SEEDS));
         robot.setMode(EnumRobotMode.WORK);
         helper.succeedWhen(
                 () -> {
@@ -619,6 +643,24 @@ public final class RoboBuddyGameTests {
                             "The harvest lands in the pouch");
                     helper.assertBlockProperty(young, CropBlock.AGE, 1);
                 });
+    }
+
+    public static void replantingSpendsASeed(final GameTestHelper helper) {
+        final ItemStack seed = new ItemStack(Items.WHEAT_SEEDS);
+        final List<ItemStack> drops =
+                List.of(new ItemStack(Items.WHEAT), new ItemStack(Items.WHEAT_SEEDS, 2));
+        final SimpleContainer pouch = new SimpleContainer(2);
+        pouch.setItem(0, new ItemStack(Items.WHEAT_SEEDS));
+        helper.assertTrue(HarvestTask.takeSeed(drops, pouch, seed), "A dropped seed pays first");
+        helper.assertTrue(drops.get(1).getCount() == 1, "One dropped seed is spent");
+        helper.assertTrue(pouch.getItem(0).getCount() == 1, "The pouch is untouched");
+        final List<ItemStack> bare = List.of(new ItemStack(Items.WHEAT));
+        helper.assertTrue(HarvestTask.takeSeed(bare, pouch, seed), "The pouch pays next");
+        helper.assertTrue(pouch.getItem(0).isEmpty(), "One pouch seed is spent");
+        helper.assertTrue(
+                !HarvestTask.takeSeed(bare, pouch, seed), "No seed anywhere means no replant");
+        helper.assertTrue(bare.get(0).getCount() == 1, "A failed replant spends nothing");
+        helper.succeed();
     }
 
     public static void pressesButtonAfterDelivery(final GameTestHelper helper) {

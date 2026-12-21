@@ -4,6 +4,7 @@ import io.github.brainage04.robobuddy.robot.RobotAssembly;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -11,7 +12,8 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * Placing the core on top of a chassis assembles a companion. Using it on any face of a chassis
- * does the same without placing the block.
+ * does the same without placing the block. A core never becomes a block anywhere else, so its name
+ * and mode are never lost.
  */
 public final class RobotCoreItem extends BlockItem {
     public RobotCoreItem(
@@ -26,6 +28,10 @@ public final class RobotCoreItem extends BlockItem {
         final BlockPos chassisPos = context.getClickedPos();
         if (!RobotAssembly.isChassis(level.getBlockState(chassisPos))
                 || !level.getBlockState(chassisPos.above()).canBeReplaced()) {
+            final BlockPos placePos = new BlockPlaceContext(context).getClickedPos();
+            if (!RobotAssembly.isChassis(level.getBlockState(placePos.below()))) {
+                return InteractionResult.FAIL;
+            }
             return super.useOn(context);
         }
         final var player = context.getPlayer();
