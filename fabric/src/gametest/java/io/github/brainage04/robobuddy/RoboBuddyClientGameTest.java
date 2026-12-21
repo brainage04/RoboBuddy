@@ -59,6 +59,7 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
     private static final int GAME_TIME_DAY = 6000;
     private static final int LOW_HEALTH = 5;
     private static final int SORT_WAIT_TICKS = 600;
+    private static final double CENTER_OFFSET = 0.5;
 
     private BlockPos stage = BlockPos.ZERO;
 
@@ -186,14 +187,23 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
             final double x,
             final double z,
             final EnumRobotMode mode) {
+        return this.summon(world, x, z, mode, true);
+    }
+
+    private RobotEntity summon(
+            final TestSingleplayerContext world,
+            final double x,
+            final double z,
+            final EnumRobotMode mode,
+            final boolean frozen) {
         return world.getServer()
                 .computeOnServer(
                         server -> {
                             final ServerLevel level = server.overworld();
                             final RobotEntity robot =
                                     ModEntities.ROBOT.create(level, EntitySpawnReason.COMMAND);
-                            robot.snapTo(x, this.stage.getY(), z, 0.0F, 0.0F);
-                            robot.setNoAi(true);
+                            robot.snapTo(x + CENTER_OFFSET, this.stage.getY(), z + CENTER_OFFSET, 0.0F, 0.0F);
+                            robot.setNoAi(frozen);
                             robot.setTame(true, false);
                             robot.setMode(mode);
                             level.addFreshEntity(robot);
@@ -386,8 +396,7 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                                     Blocks.CHEST.defaultBlockState(),
                                     new ItemStack(Items.COBBLESTONE));
                         });
-        final RobotEntity robot = this.summon(world, 0.0, 0.0, EnumRobotMode.WORK);
-        world.getServer().runOnServer(server -> robot.setNoAi(false));
+        final RobotEntity robot = this.summon(world, 0.0, 0.0, EnumRobotMode.WORK, false);
         this.camera(world, 0.0, -3.0, 9.0, WIDE_FOV, context);
         for (int tick = 0; tick < SORT_WAIT_TICKS; tick++) {
             final boolean carrying =
@@ -423,8 +432,8 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                                                                 .isPositionEntityTicking(
                                                                         robot.blockPosition())
                                                         + " chests "
-                                                        + io.github.brainage04.robobuddy.robot
-                                                                .work.ContainerScanner.scan(
+                                                        + io.github.brainage04.robobuddy.robot.work
+                                                                .ContainerScanner.scan(
                                                                         server.overworld(),
                                                                         robot.blockPosition(),
                                                                         12,
