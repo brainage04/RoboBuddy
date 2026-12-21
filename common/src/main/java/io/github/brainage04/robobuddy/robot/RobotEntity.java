@@ -30,6 +30,7 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.EntityEvent;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -190,9 +191,11 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                 new AvoidEntityGoal<>(
                         this,
                         Creeper.class,
+                        creeper -> creeper != this.getTarget(),
                         (float) CREEPER_AVOID_DISTANCE,
                         1.0,
-                        CREEPER_AVOID_SPRINT_SPEED));
+                        CREEPER_AVOID_SPRINT_SPEED,
+                        EntitySelector.NO_CREATIVE_OR_SPECTATOR));
         this.goalSelector.addGoal(PRIORITY_MELEE, new MeleeAttackGoal(this, MELEE_SPEED, true));
         this.goalSelector.addGoal(PRIORITY_WORK, new RobotWorkGoal(this));
         this.goalSelector.addGoal(
@@ -560,10 +563,11 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         if (this.isInvulnerableTo(level, source)) {
             return false;
         }
-        if (this.getMode() == EnumRobotMode.STAY) {
+        final boolean hurt = super.hurtServer(level, source, damage);
+        if (hurt && this.isAlive() && this.getMode() == EnumRobotMode.STAY) {
             this.setMode(EnumRobotMode.FOLLOW);
         }
-        return super.hurtServer(level, source, damage);
+        return hurt;
     }
 
     // ---- events (client)

@@ -759,7 +759,7 @@ public final class RoboBuddyGameTests {
         final ServerPlayer owner = mockOwner(helper);
         final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
         robot.setCustomName(Component.literal("Bolt"));
-        robot.setMode(EnumRobotMode.WORK);
+        robot.setMode(EnumRobotMode.STAY);
         robot.getInventory().addItem(new ItemStack(Items.IRON_INGOT, 3));
         robot.hurtServer(
                 helper.getLevel(), helper.getLevel().damageSources().generic(), Float.MAX_VALUE);
@@ -784,7 +784,7 @@ public final class RoboBuddyGameTests {
                 "Bolt".equals(core.get(DataComponents.CUSTOM_NAME).getString()),
                 "The damaged core keeps the name");
         helper.assertTrue(
-                core.get(ModComponents.ROBOT_MODE) == EnumRobotMode.WORK,
+                core.get(ModComponents.ROBOT_MODE) == EnumRobotMode.STAY,
                 "The damaged core keeps the mode");
         helper.assertTrue(
                 drops.stream().anyMatch(drop -> drop.getItem().is(Items.IRON_INGOT)),
