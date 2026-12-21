@@ -92,7 +92,6 @@ public final class DeliverTask extends ContainerTask {
         }
     }
 
-    /** A chest has no sturdy face, so a switch can only sit beside it on a neighbouring block. */
     private boolean pressSwitchNextTo(final BlockPos chest) {
         for (final Direction side : Direction.values()) {
             final BlockPos pos = chest.relative(side);

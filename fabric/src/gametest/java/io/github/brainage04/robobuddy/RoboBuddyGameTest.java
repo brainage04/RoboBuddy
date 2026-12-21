@@ -99,6 +99,11 @@ public class RoboBuddyGameTest {
         RoboBuddyGameTests.pressesButtonAfterDelivery(helper);
     }
 
+    @GameTest(maxTicks = 400)
+    public void pressesButtonBesideDoubleChestHalf(final GameTestHelper helper) {
+        RoboBuddyGameTests.pressesButtonBesideDoubleChestHalf(helper);
+    }
+
     @GameTest(maxTicks = 200)
     public void ignoresWorkOutsideWorkMode(final GameTestHelper helper) {
         RoboBuddyGameTests.ignoresWorkOutsideWorkMode(helper);

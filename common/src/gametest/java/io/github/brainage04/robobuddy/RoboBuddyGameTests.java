@@ -49,10 +49,12 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -677,8 +679,7 @@ public final class RoboBuddyGameTests {
                 button,
                 Blocks.STONE_BUTTON
                         .defaultBlockState()
-                        .setValue(ButtonBlock.FACE, AttachFace.WALL)
-                        .setValue(ButtonBlock.FACING, Direction.EAST));
+                        .setValue(ButtonBlock.FACE, AttachFace.FLOOR));
         final BlockPos decoy = new BlockPos(4, 1, 3);
         helper.setBlock(
                 decoy,
@@ -692,6 +693,41 @@ public final class RoboBuddyGameTests {
                     helper.assertBlockProperty(button, ButtonBlock.POWERED, true);
                     helper.assertBlockProperty(decoy, ButtonBlock.POWERED, false);
                 });
+    }
+
+    public static void pressesButtonBesideDoubleChestHalf(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = mockOwner(helper);
+        chest(
+                helper,
+                new BlockPos(1, 1, 1),
+                Blocks.COPPER_CHEST.weathering().unaffected(),
+                new ItemStack(Items.OAK_PLANKS, GROUP_COUNT));
+        final BlockPos left = new BlockPos(6, 1, 3);
+        final BlockPos right = new BlockPos(7, 1, 3);
+        helper.setBlock(
+                left,
+                Blocks.CHEST
+                        .defaultBlockState()
+                        .setValue(ChestBlock.FACING, Direction.NORTH)
+                        .setValue(ChestBlock.TYPE, ChestType.LEFT));
+        helper.setBlock(
+                right,
+                Blocks.CHEST
+                        .defaultBlockState()
+                        .setValue(ChestBlock.FACING, Direction.NORTH)
+                        .setValue(ChestBlock.TYPE, ChestType.RIGHT));
+        helper.getBlockEntity(left, ChestBlockEntity.class)
+                .setItem(0, new ItemStack(Items.OAK_PLANKS));
+        final BlockPos button = new BlockPos(8, 1, 3);
+        helper.setBlock(
+                button,
+                Blocks.STONE_BUTTON
+                        .defaultBlockState()
+                        .setValue(ButtonBlock.FACE, AttachFace.FLOOR));
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        robot.setMode(EnumRobotMode.WORK);
+        helper.succeedWhen(() -> helper.assertBlockProperty(button, ButtonBlock.POWERED, true));
     }
 
     public static void ignoresWorkOutsideWorkMode(final GameTestHelper helper) {
