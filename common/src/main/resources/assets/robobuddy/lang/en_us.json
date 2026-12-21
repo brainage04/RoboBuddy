@@ -1,1 +1,9 @@
-{}
+{
+  "block.robobuddy.robot_core": "Robot Core",
+  "item.robobuddy.damaged_robot_core": "Damaged Robot Core",
+  "entity.robobuddy.robot": "RoboBuddy",
+  "robobuddy.mode.follow": "Follow",
+  "robobuddy.mode.stay": "Stay",
+  "robobuddy.mode.work": "Work",
+  "robobuddy.message.mode": "%s is now in %s mode"
+}

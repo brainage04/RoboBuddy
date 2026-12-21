@@ -1,0 +1,29 @@
+package io.github.brainage04.robobuddy.robot;
+
+import java.util.Locale;
+import org.jetbrains.annotations.NotNull;
+
+/**
+ * The face the companion shows. {@link #texturePart()} names the face cell in {@code robot_glow.png}
+ * and the face part of the client model.
+ */
+public enum RobotEmotion {
+    IDLE_BLINK,
+    HAPPY,
+    CURIOUS,
+    FOCUSED_WORKING,
+    COMBAT_ALERT,
+    WORRIED_LOW_HP,
+    SLEEPY,
+    EATING_ORE;
+
+    private static final RobotEmotion[] VALUES = values();
+
+    public static @NotNull RobotEmotion byId(final int id) {
+        return VALUES[Math.floorMod(id, VALUES.length)];
+    }
+
+    public @NotNull String texturePart() {
+        return this.name().toLowerCase(Locale.ROOT);
+    }
+}
