@@ -38,6 +38,7 @@ public final class PickupTask extends WorkTask {
                         area,
                         item ->
                                 item.isAlive()
+                                        && !this.context.isBlocked(item.blockPosition())
                                         && !item.hasPickUpDelay()
                                         && pouch.canAddItem(item.getItem()));
         if (items.isEmpty()) {
@@ -69,7 +70,11 @@ public final class PickupTask extends WorkTask {
     @Override
     public boolean tick() {
         final ItemEntity item = this.target;
-        if (item == null || !item.isAlive() || ++this.ticks > MAX_TICKS) {
+        if (item == null || !item.isAlive()) {
+            return true;
+        }
+        if (++this.ticks > MAX_TICKS) {
+            this.context.block(item.blockPosition());
             return true;
         }
         final RobotEntity robot = this.context.robot;
@@ -87,6 +92,10 @@ public final class PickupTask extends WorkTask {
             }
             return true;
         }
-        return this.ticks % REPATH_TICKS == 0 && !this.walkTo(item);
+        if (this.ticks % REPATH_TICKS == 0 && !this.walkTo(item)) {
+            this.context.block(item.blockPosition());
+            return true;
+        }
+        return false;
     }
 }

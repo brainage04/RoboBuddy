@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** Empties the pouch into the chests that already hold the same items. */
 public final class DeliverTask extends ContainerTask {
-    private static final int SWITCH_SEARCH_RADIUS = 2;
+    private static final int SWITCH_SEARCH_RADIUS = 1;
     private boolean stash;
 
     public DeliverTask(final WorkContext context) {

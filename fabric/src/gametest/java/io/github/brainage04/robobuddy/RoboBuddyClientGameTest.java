@@ -1,5 +1,6 @@
 package io.github.brainage04.robobuddy;
 
+import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.robobuddy.client.RoboBuddyClient;
 import io.github.brainage04.robobuddy.registry.ModBlocks;
 import io.github.brainage04.robobuddy.registry.ModEntities;
@@ -80,6 +81,19 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                     client.options.particles().set(ParticleStatus.ALL);
                     client.options.renderDistance().set(8);
                 });
+        ClientGameTestServers.withDedicatedServer(
+                context,
+                ClientGameTestServers.flatServerProperties(),
+                "RoboBuddy GameTest",
+                server ->
+                        context.computeOnClient(
+                                client -> {
+                                    if (client.level == null || client.player == null) {
+                                        throw new AssertionError(
+                                                "The client must join the dedicated server");
+                                    }
+                                    return null;
+                                }));
         try (TestSingleplayerContext world =
                 context.worldBuilder()
                         .setUseConsistentSettings(false)

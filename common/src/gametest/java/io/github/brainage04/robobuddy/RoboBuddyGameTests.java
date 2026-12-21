@@ -60,6 +60,7 @@ public final class RoboBuddyGameTests {
     private static final int SLEEP_WAIT_TICKS = 215;
     private static final int MATURE_AGE = 7;
     private static final int STACK = 64;
+    private static final double FAR_AWAY = 40.0;
     private static final int BRICK_COUNT = 40;
     private static final int GROUP_COUNT = 10;
     private static final int GEM_COUNT = 3;
@@ -665,6 +666,7 @@ public final class RoboBuddyGameTests {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
         final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        owner.teleportTo(owner.getX() + FAR_AWAY, owner.getY(), owner.getZ());
         final Zombie[] attacker = new Zombie[1];
         helper.startSequence()
                 .thenExecuteAfter(

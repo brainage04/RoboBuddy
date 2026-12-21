@@ -75,7 +75,11 @@ public final class ContainerScanner {
                 return null;
             }
             return new ContainerTarget(
-                    pos, container, state.is(BlockTags.COPPER_CHESTS) || isNamedInput(entity));
+                    pos,
+                    container,
+                    state.is(BlockTags.COPPER_CHESTS)
+                            || isNamedInput(entity)
+                            || isNamedInput(partner(level, pos, state)));
         }
         if (state.getBlock() instanceof BarrelBlock && entity instanceof Container container) {
             return new ContainerTarget(pos, container, true);
@@ -83,7 +87,14 @@ public final class ContainerScanner {
         return null;
     }
 
-    private static boolean isNamedInput(final BlockEntity entity) {
+    private static @Nullable BlockEntity partner(
+            final ServerLevel level, final BlockPos pos, final BlockState state) {
+        return state.getValue(ChestBlock.TYPE) == ChestType.SINGLE
+                ? null
+                : level.getBlockEntity(ChestBlock.getConnectedBlockPos(pos, state));
+    }
+
+    private static boolean isNamedInput(final @Nullable BlockEntity entity) {
         return entity instanceof Nameable nameable
                 && nameable.getCustomName() != null
                 && nameable.getCustomName()

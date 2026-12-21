@@ -3,6 +3,7 @@ package io.github.brainage04.robobuddy.robot.work;
 import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.Container;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -80,6 +81,12 @@ abstract class ContainerTask extends WorkTask {
             this.context.robot.triggerAction(this.action());
         }
         if (this.interactTicks == TRANSFER_TICK) {
+            final BlockEntity entity = this.context.level.getBlockEntity(visiting.pos());
+            if (entity == null || entity.isRemoved()) {
+                this.context.block(visiting.pos());
+                this.close();
+                return true;
+            }
             final boolean moved = this.transfer(visiting);
             this.context.robot.playSoundAt(this.sound(), 1.0F);
             if (!moved) {
