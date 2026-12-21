@@ -485,12 +485,25 @@ public final class RoboBuddyGameTests {
                         .getFirst();
         helper.assertTrue(!robot.isTame(), "A companion nobody placed stays wild");
         robot.setMode(EnumRobotMode.WORK);
-        helper.succeedWhen(
-                () ->
-                        helper.assertTrue(
-                                count(planks, Items.OAK_PLANKS) == 1 + GROUP_COUNT,
-                                "A companion nobody owns still works: planks chest holds "
-                                        + count(planks, Items.OAK_PLANKS)));
+        final ServerPlayer claimer = mockOwner(helper);
+        helper.startSequence()
+                .thenWaitUntil(
+                        () ->
+                                helper.assertTrue(
+                                        count(planks, Items.OAK_PLANKS) == 1 + GROUP_COUNT,
+                                        "A companion nobody owns still works: planks chest holds "
+                                                + count(planks, Items.OAK_PLANKS)))
+                .thenExecute(() -> robot.mobInteract(claimer, InteractionHand.MAIN_HAND))
+                .thenExecute(
+                        () -> {
+                            helper.assertTrue(
+                                    robot.isOwnedBy(claimer) && robot.isTame(),
+                                    "The same companion can then be claimed");
+                            helper.assertTrue(
+                                    robot.getMode() == EnumRobotMode.WORK,
+                                    "Claiming keeps it at its work");
+                        })
+                .thenSucceed();
     }
 
     public static void wildCompanionCanBeClaimed(final GameTestHelper helper) {

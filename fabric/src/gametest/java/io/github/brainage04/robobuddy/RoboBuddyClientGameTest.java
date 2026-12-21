@@ -77,9 +77,6 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
     public void runTest(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
-                    if (!RoboBuddyClient.isInitialized()) {
-                        throw new AssertionError("The client initializer must run first");
-                    }
                     if (!client.gui.hud.isHidden()) {
                         client.gui.hud.toggle();
                     }
@@ -94,6 +91,10 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                 server -> {
                     context.computeOnClient(
                             client -> {
+                                if (!RoboBuddyClient.isInitialized()) {
+                                    throw new AssertionError(
+                                            "The client initializer must run before the join");
+                                }
                                 if (client.level == null || client.player == null) {
                                     throw new AssertionError(
                                             "The client must join the dedicated server");
