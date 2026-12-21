@@ -28,7 +28,10 @@ public final class PickupTask extends WorkTask {
         final SimpleContainer pouch = robot.getInventory();
         final AABB area =
                 new AABB(this.context.center())
-                        .inflate(RobotEntity.WORK_RADIUS, RobotEntity.WORK_RADIUS_VERTICAL, RobotEntity.WORK_RADIUS);
+                        .inflate(
+                                RobotEntity.WORK_RADIUS,
+                                RobotEntity.WORK_RADIUS_VERTICAL,
+                                RobotEntity.WORK_RADIUS);
         final List<ItemEntity> items =
                 this.context.level.getEntitiesOfClass(
                         ItemEntity.class,

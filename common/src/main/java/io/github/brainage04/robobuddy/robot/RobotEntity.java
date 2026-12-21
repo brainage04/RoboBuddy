@@ -118,7 +118,6 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     private @Nullable BlockPos homePos;
     private @Nullable BlockPos openedContainerPos;
     private int lastWorkTick = -WORK_FACE_LINGER_TICKS;
-    private boolean heldItemDirty = true;
     private boolean ownerWasFar;
     private int eatTicks;
     private int happyTicks;
@@ -132,7 +131,6 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         this.getNavigation().setCanOpenDoors(true);
         this.setPersistenceRequired();
         this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
-        this.pouch.addListener(container -> this.heldItemDirty = true);
         for (final RobotAction action : RobotAction.values()) {
             this.animations.put(action, new AnimationState());
         }
@@ -164,7 +162,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         this.goalSelector.addGoal(4, new MeleeAttackGoal(this, MELEE_SPEED, true));
         this.goalSelector.addGoal(5, new RobotWorkGoal(this));
         this.goalSelector.addGoal(
-                6, new RobotFollowGoal(this, FOLLOW_SPEED, SIT_DISTANCE_START, FOLLOW_STOP_DISTANCE));
+                6,
+                new RobotFollowGoal(this, FOLLOW_SPEED, SIT_DISTANCE_START, FOLLOW_STOP_DISTANCE));
         this.goalSelector.addGoal(7, new RobotHomeGoal(this, STROLL_SPEED));
         this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, STROLL_SPEED));
         this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, LOOK_DISTANCE));
@@ -183,7 +182,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         builder.define(DATA_SLEEPING, false);
     }
 
-    // ---- state -----------------------------------------------------------------------------------------------
+    // ---- state
+    // -----------------------------------------------------------------------------------------------
 
     public @NotNull RobotMode getMode() {
         return RobotMode.byId(this.entityData.get(DATA_MODE));
@@ -252,7 +252,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         return this.pouch;
     }
 
-    // ---- interaction -----------------------------------------------------------------------------------------
+    // ---- interaction
+    // -----------------------------------------------------------------------------------------
 
     @Override
     public @NotNull InteractionResult mobInteract(
@@ -322,9 +323,9 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                     case WORK -> CHIME_BASE_PITCH;
                 };
         this.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, pitch);
-        player.displayClientMessage(
-                Component.translatable("robobuddy.message.mode", this.getDisplayName(), next.label()),
-                true);
+        player.sendOverlayMessage(
+                Component.translatable(
+                        "robobuddy.message.mode", this.getDisplayName(), next.label()));
     }
 
     private void cheer() {
@@ -344,7 +345,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     }
 
     @Override
-    public boolean wantsToAttack(final @NotNull LivingEntity target, final @NotNull LivingEntity owner) {
+    public boolean wantsToAttack(
+            final @NotNull LivingEntity target, final @NotNull LivingEntity owner) {
         if (target instanceof Creeper) {
             return target.distanceToSqr(owner) > CREEPER_SAFE_DISTANCE_FROM_OWNER_SQR;
         }
@@ -356,7 +358,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         return !(target instanceof TamableAnimal animal && animal.isTame());
     }
 
-    // ---- ticking ---------------------------------------------------------------------------------------------
+    // ---- ticking
+    // ---------------------------------------------------------------------------------------------
 
     @Override
     public void tick() {
@@ -376,9 +379,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         if (this.curiousTicks > 0) {
             this.curiousTicks--;
         }
-        if (this.heldItemDirty) {
-            this.syncHeldItem();
-        }
+        this.syncHeldItem();
         this.updateSleep(level);
         this.greetOwner();
         if (this.curiousTicks == 0
@@ -399,7 +400,6 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     }
 
     private void syncHeldItem() {
-        this.heldItemDirty = false;
         ItemStack shown = ItemStack.EMPTY;
         for (int slot = 0; slot < this.pouch.getContainerSize(); slot++) {
             final ItemStack stack = this.pouch.getItem(slot);
@@ -408,15 +408,16 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                 break;
             }
         }
-        this.setItemSlot(EquipmentSlot.MAINHAND, shown);
+        if (!ItemStack.matches(shown, this.getItemBySlot(EquipmentSlot.MAINHAND))) {
+            this.setItemSlot(EquipmentSlot.MAINHAND, shown);
+        }
     }
 
     private void updateSleep(final ServerLevel level) {
         final boolean stay = this.getMode() == RobotMode.STAY;
         this.stayTicks = stay ? this.stayTicks + 1 : 0;
         final LivingEntity owner = this.getOwner();
-        final boolean ownerClose =
-                owner != null && this.distanceToSqr(owner) < WAKE_DISTANCE_SQR;
+        final boolean ownerClose = owner != null && this.distanceToSqr(owner) < WAKE_DISTANCE_SQR;
         final boolean sleepy = this.stayTicks > SLEEP_AFTER_STAY_TICKS || level.isDarkOutside();
         final boolean sleeping = stay && sleepy && !ownerClose && this.getTarget() == null;
         if (sleeping != this.isRobotSleeping()) {
@@ -519,7 +520,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         return super.hurtServer(level, source, damage);
     }
 
-    // ---- events (client) -------------------------------------------------------------------------------------
+    // ---- events (client)
+    // -------------------------------------------------------------------------------------
 
     @Override
     public void handleEntityEvent(final byte id) {
@@ -545,7 +547,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         }
     }
 
-    // ---- persistence -----------------------------------------------------------------------------------------
+    // ---- persistence
+    // -----------------------------------------------------------------------------------------
 
     @Override
     protected void addAdditionalSaveData(final @NotNull ValueOutput output) {
@@ -561,10 +564,10 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         this.applyMode(RobotMode.byId(input.getIntOr("Mode", RobotMode.FOLLOW.ordinal())));
         this.homePos = input.read("Home", BlockPos.CODEC).orElse(null);
         this.readInventoryFromTag(input);
-        this.heldItemDirty = true;
     }
 
-    // ---- death -----------------------------------------------------------------------------------------------
+    // ---- death
+    // -----------------------------------------------------------------------------------------------
 
     @Override
     protected void dropEquipment(final @NotNull ServerLevel level) {
@@ -585,13 +588,16 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         core.set(ModComponents.ROBOT_MODE, this.getMode());
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && this.getOwner() instanceof ServerPlayer owner) {
-            owner.getInventory().placeItemBackInInventory(core);
+            if (!owner.getInventory().add(core)) {
+                owner.spawnAtLocation(level, core);
+            }
         } else {
             this.spawnAtLocation(level, core);
         }
     }
 
-    // ---- sounds ----------------------------------------------------------------------------------------------
+    // ---- sounds
+    // ----------------------------------------------------------------------------------------------
 
     @Override
     protected @NotNull SoundEvent getHurtSound(final @NotNull DamageSource source) {
@@ -608,7 +614,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         this.playSound(SoundEvents.COPPER_GOLEM_STEP, 0.6F, 1.0F);
     }
 
-    // ---- container user ---------------------------------------------------------------------------------------
+    // ---- container user
+    // ---------------------------------------------------------------------------------------
 
     public void setOpenedContainerPos(final @Nullable BlockPos pos) {
         this.openedContainerPos = pos;

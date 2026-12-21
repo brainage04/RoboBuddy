@@ -30,7 +30,10 @@ public final class RobotGlow {
         return ARGB.white(alpha);
     }
 
-    /** The heart beats slower and dimmer as health falls, flutters at low health and races when happy. */
+    /**
+     * The heart beats slower and dimmer as health falls, flutters at low health and races when
+     * happy.
+     */
     public static float heartBrightness(final RobotRenderState state) {
         final float t = state.ageInTicks;
         if (state.sleeping) {
@@ -41,7 +44,10 @@ public final class RobotGlow {
         }
         final boolean excited =
                 state.emotion == RobotEmotion.HAPPY || state.emotion == RobotEmotion.EATING_ORE;
-        final float rate = excited ? HEART_EXCITED_RATE : HEART_RESTING_RATE * (0.6F + 0.4F * state.healthFraction);
+        final float rate =
+                excited
+                        ? HEART_EXCITED_RATE
+                        : HEART_RESTING_RATE * (0.6F + 0.4F * state.healthFraction);
         final float base = 0.65F + 0.35F * Mth.sin(t * rate);
         return excited ? Math.min(1.0F, base + 0.15F) : base * (0.7F + 0.3F * state.healthFraction);
     }
@@ -75,7 +81,8 @@ public final class RobotGlow {
 
     public static int bulbColor(final RobotRenderState state) {
         return ARGB.color(
-                (int) (Mth.clamp(bulbBrightness(state), 0.0F, 1.0F) * 255.0F), bulbRgb(state.emotion));
+                (int) (Mth.clamp(bulbBrightness(state), 0.0F, 1.0F) * 255.0F),
+                bulbRgb(state.emotion));
     }
 
     private static boolean flicker(final float t) {

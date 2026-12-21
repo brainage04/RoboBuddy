@@ -51,7 +51,8 @@ public final class RobotAssembly {
             final @NotNull Direction facing,
             final @Nullable LivingEntity placer,
             final @NotNull ItemStack coreStack) {
-        if (!(level instanceof ServerLevel serverLevel) || !isChassis(level.getBlockState(chassisPos))) {
+        if (!(level instanceof ServerLevel serverLevel)
+                || !isChassis(level.getBlockState(chassisPos))) {
             return false;
         }
         final RobotEntity robot =
@@ -59,8 +60,14 @@ public final class RobotAssembly {
         if (robot == null) {
             return false;
         }
-        level.setBlock(chassisPos.above(), Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-        level.setBlock(chassisPos, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        level.setBlock(
+                chassisPos.above(),
+                Blocks.AIR.defaultBlockState(),
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        level.setBlock(
+                chassisPos,
+                Blocks.AIR.defaultBlockState(),
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         robot.snapTo(
                 chassisPos.getX() + 0.5,
                 chassisPos.getY() + SPAWN_Y_OFFSET,

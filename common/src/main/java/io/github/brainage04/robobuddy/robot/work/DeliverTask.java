@@ -81,8 +81,16 @@ public final class DeliverTask extends ContainerTask {
         }
         for (final BlockPos pos :
                 BlockPos.betweenClosed(
-                        visited.pos().offset(-SWITCH_SEARCH_RADIUS, -SWITCH_SEARCH_RADIUS, -SWITCH_SEARCH_RADIUS),
-                        visited.pos().offset(SWITCH_SEARCH_RADIUS, SWITCH_SEARCH_RADIUS, SWITCH_SEARCH_RADIUS))) {
+                        visited.pos()
+                                .offset(
+                                        -SWITCH_SEARCH_RADIUS,
+                                        -SWITCH_SEARCH_RADIUS,
+                                        -SWITCH_SEARCH_RADIUS),
+                        visited.pos()
+                                .offset(
+                                        SWITCH_SEARCH_RADIUS,
+                                        SWITCH_SEARCH_RADIUS,
+                                        SWITCH_SEARCH_RADIUS))) {
             final BlockState state = this.context.level.getBlockState(pos);
             if (state.getBlock() instanceof ButtonBlock || state.getBlock() instanceof LeverBlock) {
                 this.context.requestPress(pos.immutable());

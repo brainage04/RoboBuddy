@@ -10,8 +10,8 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Takes every item that has a matching destination chest out of the nearest input container, up
- * to a whole pouch of full stacks. The vanilla Copper Golem takes at most 16 of one item.
+ * Takes every item that has a matching destination chest out of the nearest input container, up to
+ * a whole pouch of full stacks. The vanilla Copper Golem takes at most 16 of one item.
  */
 public final class FetchTask extends ContainerTask {
     private List<ContainerTarget> destinations = List.of();

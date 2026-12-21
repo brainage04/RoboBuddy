@@ -7,7 +7,9 @@ import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** Presses a button or pulls a lever near a chest it just filled, to trigger redstone contraptions. */
+/**
+ * Presses a button or pulls a lever near a chest it just filled, to trigger redstone contraptions.
+ */
 public final class PressTask extends WorkTask {
     private static final int REPATH_TICKS = 10;
     private static final int MAX_TICKS = 200;

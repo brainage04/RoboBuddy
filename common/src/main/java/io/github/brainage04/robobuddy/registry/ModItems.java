@@ -23,7 +23,8 @@ public final class ModItems {
             Registry.register(
                     BuiltInRegistries.ITEM,
                     RoboBuddy.id("damaged_robot_core"),
-                    new Item(properties("damaged_robot_core")
+                    new Item(
+                            properties("damaged_robot_core")
                                     .stacksTo(1)
                                     .delayedComponent(
                                             DataComponents.DAMAGE_RESISTANT,
@@ -36,8 +37,7 @@ public final class ModItems {
     private ModItems() {}
 
     private static Item.Properties properties(final String path) {
-        return new Item.Properties()
-                .setId(ResourceKey.create(Registries.ITEM, RoboBuddy.id(path)));
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, RoboBuddy.id(path)));
     }
 
     public static void initialize() {}

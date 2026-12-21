@@ -4,8 +4,8 @@ import java.util.Locale;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The face the companion shows. {@link #texturePart()} names the face cell in {@code robot_glow.png}
- * and the face part of the client model.
+ * The face the companion shows. {@link #texturePart()} names the face cell in {@code
+ * robot_glow.png} and the face part of the client model.
  */
 public enum RobotEmotion {
     IDLE_BLINK,

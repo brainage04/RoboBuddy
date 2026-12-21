@@ -15,7 +15,8 @@ import org.jetbrains.annotations.NotNull;
  */
 public final class RobotCoreItem extends BlockItem {
     public RobotCoreItem(
-            final @NotNull Block block, final @NotNull net.minecraft.world.item.Item.Properties properties) {
+            final @NotNull Block block,
+            final @NotNull net.minecraft.world.item.Item.Properties properties) {
         super(block, properties);
     }
 

@@ -47,8 +47,11 @@ public final class SortingRules {
 
     private SortingRules() {}
 
-    /** True when {@code container} already holds the same item as {@code stack} or one of its group. */
-    public static boolean matches(final @NotNull ItemStack stack, final @NotNull Container container) {
+    /**
+     * True when {@code container} already holds the same item as {@code stack} or one of its group.
+     */
+    public static boolean matches(
+            final @NotNull ItemStack stack, final @NotNull Container container) {
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
             final ItemStack held = container.getItem(slot);
             if (!held.isEmpty() && sameGroup(stack, held)) {

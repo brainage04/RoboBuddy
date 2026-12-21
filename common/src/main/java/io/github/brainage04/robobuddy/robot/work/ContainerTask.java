@@ -72,10 +72,7 @@ abstract class ContainerTask extends WorkTask {
             return false;
         }
         this.context.robot.getNavigation().stop();
-        this.context
-                .robot
-                .getLookControl()
-                .setLookAt(Vec3.atCenterOf(visiting.pos()));
+        this.context.robot.getLookControl().setLookAt(Vec3.atCenterOf(visiting.pos()));
         this.interactTicks++;
         if (this.interactTicks == 1) {
             visiting.container().startOpen(this.context.robot);

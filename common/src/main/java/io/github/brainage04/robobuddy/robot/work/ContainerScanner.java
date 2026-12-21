@@ -21,8 +21,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Finds the sorting containers around a point. Copper chests and barrels are inputs, and so is
- * any chest renamed {@value #INPUT_NAME}. Every other chest is a destination.
+ * Finds the sorting containers around a point. Copper chests and barrels are inputs, and so is any
+ * chest renamed {@value #INPUT_NAME}. Every other chest is a destination.
  */
 public final class ContainerScanner {
     public static final String INPUT_NAME = "input";
@@ -34,9 +34,7 @@ public final class ContainerScanner {
             final @NotNull BlockPos center,
             final int radius,
             final int vertical) {
-        final AABB box =
-                new AABB(center)
-                        .inflate(radius, vertical, radius);
+        final AABB box = new AABB(center).inflate(radius, vertical, radius);
         final List<ContainerTarget> found = new ArrayList<>();
         final int minChunkX = SectionPos.blockToSectionCoord(center.getX() - radius);
         final int maxChunkX = SectionPos.blockToSectionCoord(center.getX() + radius);
@@ -62,7 +60,8 @@ public final class ContainerScanner {
         return found;
     }
 
-    private static @Nullable ContainerTarget target(final ServerLevel level, final BlockEntity entity) {
+    private static @Nullable ContainerTarget target(
+            final ServerLevel level, final BlockEntity entity) {
         final BlockPos pos = entity.getBlockPos();
         final BlockState state = entity.getBlockState();
         if (state.getBlock() instanceof ChestBlock chest && entity instanceof ChestBlockEntity) {
@@ -74,7 +73,8 @@ public final class ContainerScanner {
             if (container == null) {
                 return null;
             }
-            return new ContainerTarget(pos, container, state.is(BlockTags.COPPER_CHESTS) || isNamedInput(entity));
+            return new ContainerTarget(
+                    pos, container, state.is(BlockTags.COPPER_CHESTS) || isNamedInput(entity));
         }
         if (state.getBlock() instanceof BarrelBlock && entity instanceof Container container) {
             return new ContainerTarget(pos, container, true);
@@ -85,6 +85,10 @@ public final class ContainerScanner {
     private static boolean isNamedInput(final BlockEntity entity) {
         return entity instanceof Nameable nameable
                 && nameable.getCustomName() != null
-                && nameable.getCustomName().getString().strip().toLowerCase(Locale.ROOT).equals(INPUT_NAME);
+                && nameable.getCustomName()
+                        .getString()
+                        .strip()
+                        .toLowerCase(Locale.ROOT)
+                        .equals(INPUT_NAME);
     }
 }

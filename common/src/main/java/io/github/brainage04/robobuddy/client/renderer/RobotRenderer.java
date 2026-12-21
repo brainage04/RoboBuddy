@@ -65,7 +65,8 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
     }
 
     @Override
-    protected void scale(final @NotNull RobotRenderState state, final @NotNull PoseStack poseStack) {
+    protected void scale(
+            final @NotNull RobotRenderState state, final @NotNull PoseStack poseStack) {
         poseStack.scale(RobotModel.MODEL_SCALE, RobotModel.MODEL_SCALE, RobotModel.MODEL_SCALE);
     }
 
@@ -83,8 +84,7 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
         state.carrying = !entity.getMainHandItem().isEmpty();
         state.lowHealth = entity.isLowHealth();
         state.healthFraction = entity.getHealth() / entity.getMaxHealth();
-        state.hurt =
-                entity.hurtDuration > 0 ? (float) entity.hurtTime / entity.hurtDuration : 0.0F;
+        state.hurt = entity.hurtDuration > 0 ? (float) entity.hurtTime / entity.hurtDuration : 0.0F;
         state.idlePhase = entity.getId();
         for (final RobotAction action : RobotAction.values()) {
             state.actionSeconds[action.ordinal()] =

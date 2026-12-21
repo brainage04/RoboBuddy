@@ -15,8 +15,10 @@ public final class RobotRenderState extends ArmedEntityRenderState {
     public boolean carrying;
     public boolean lowHealth;
     public float healthFraction = 1.0F;
+
     /** 1 when the companion was just hurt, fading to 0. */
     public float hurt;
+
     /** Spreads the idle animations of several companions apart. */
     public int idlePhase;
 

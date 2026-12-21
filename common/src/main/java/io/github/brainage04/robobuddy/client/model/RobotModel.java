@@ -157,7 +157,9 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         final PartDefinition rig =
                 mesh.getRoot()
                         .addOrReplaceChild(
-                                "rig", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
+                                "rig",
+                                CubeListBuilder.create(),
+                                PartPose.offset(0.0F, 24.0F, 0.0F));
         buildRig(rig, layer);
         return LayerDefinition.create(mesh, TEXTURE_SIZE, TEXTURE_SIZE);
     }
@@ -165,55 +167,106 @@ public final class RobotModel extends EntityModel<RobotRenderState>
     private static void buildRig(final PartDefinition rig, final Layer layer) {
         final boolean body = layer == Layer.BODY;
         final CubeListBuilder leg =
-                body ? CubeListBuilder.create().texOffs(LEG_UV[0], LEG_UV[1]).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F) : CubeListBuilder.create();
+                body
+                        ? CubeListBuilder.create()
+                                .texOffs(LEG_UV[0], LEG_UV[1])
+                                .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F)
+                        : CubeListBuilder.create();
         rig.addOrReplaceChild("right_leg", leg, PartPose.offset(-LEG_X, LEG_HIP_Y, 0.0F));
         rig.addOrReplaceChild(
                 "left_leg",
-                body ? CubeListBuilder.create().mirror().texOffs(LEG_UV[0], LEG_UV[1]).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F) : CubeListBuilder.create(),
+                body
+                        ? CubeListBuilder.create()
+                                .mirror()
+                                .texOffs(LEG_UV[0], LEG_UV[1])
+                                .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F)
+                        : CubeListBuilder.create(),
                 PartPose.offset(LEG_X, LEG_HIP_Y, 0.0F));
 
         final PartDefinition torso =
                 rig.addOrReplaceChild(
                         "body",
-                        body ? CubeListBuilder.create().texOffs(TORSO_UV[0], TORSO_UV[1]).addBox(-4.5F, -10.0F, -2.5F, 9.0F, 10.0F, 5.0F) : CubeListBuilder.create(),
+                        body
+                                ? CubeListBuilder.create()
+                                        .texOffs(TORSO_UV[0], TORSO_UV[1])
+                                        .addBox(-4.5F, -10.0F, -2.5F, 9.0F, 10.0F, 5.0F)
+                                : CubeListBuilder.create(),
                         PartPose.offset(0.0F, LEG_HIP_Y, 0.0F));
         final Set<Direction> front = Set.of(Direction.NORTH);
         torso.addOrReplaceChild(
                 "heart",
                 layer == Layer.HEART
-                        ? CubeListBuilder.create().texOffs(HEART_UV[0], HEART_UV[1]).addBox(-3.5F, -8.0F, -2.5F - QUAD_OFFSET, 7.0F, 6.0F, 0.0F, front)
+                        ? CubeListBuilder.create()
+                                .texOffs(HEART_UV[0], HEART_UV[1])
+                                .addBox(-3.5F, -8.0F, -2.5F - QUAD_OFFSET, 7.0F, 6.0F, 0.0F, front)
                         : CubeListBuilder.create(),
                 PartPose.ZERO);
         torso.addOrReplaceChild(
                 "heart_low",
                 layer == Layer.HEART
-                        ? CubeListBuilder.create().texOffs(HEART_LOW_UV[0], HEART_LOW_UV[1]).addBox(-3.5F, -8.0F, -2.5F - QUAD_OFFSET, 7.0F, 6.0F, 0.0F, front)
+                        ? CubeListBuilder.create()
+                                .texOffs(HEART_LOW_UV[0], HEART_LOW_UV[1])
+                                .addBox(-3.5F, -8.0F, -2.5F - QUAD_OFFSET, 7.0F, 6.0F, 0.0F, front)
                         : CubeListBuilder.create(),
                 PartPose.ZERO);
 
         final PartDefinition head =
                 torso.addOrReplaceChild(
                         "head",
-                        body ? CubeListBuilder.create().texOffs(HEAD_UV[0], HEAD_UV[1]).addBox(-5.5F, -8.0F, -4.0F, 11.0F, 8.0F, 8.0F) : CubeListBuilder.create(),
+                        body
+                                ? CubeListBuilder.create()
+                                        .texOffs(HEAD_UV[0], HEAD_UV[1])
+                                        .addBox(-5.5F, -8.0F, -4.0F, 11.0F, 8.0F, 8.0F)
+                                : CubeListBuilder.create(),
                         PartPose.offset(0.0F, TORSO_TOP_Y, 0.0F));
         head.addOrReplaceChild(
                 "ear_right",
-                body ? CubeListBuilder.create().texOffs(EAR_UV[0], EAR_UV[1]).addBox(-1.0F, -2.0F, -2.0F, 2.0F, 4.0F, 4.0F) : CubeListBuilder.create(),
+                body
+                        ? CubeListBuilder.create()
+                                .texOffs(EAR_UV[0], EAR_UV[1])
+                                .addBox(-1.0F, -2.0F, -2.0F, 2.0F, 4.0F, 4.0F)
+                        : CubeListBuilder.create(),
                 PartPose.offset(-EAR_X, EAR_Y, 0.0F));
         head.addOrReplaceChild(
                 "ear_left",
-                body ? CubeListBuilder.create().mirror().texOffs(EAR_UV[0], EAR_UV[1]).addBox(-1.0F, -2.0F, -2.0F, 2.0F, 4.0F, 4.0F) : CubeListBuilder.create(),
+                body
+                        ? CubeListBuilder.create()
+                                .mirror()
+                                .texOffs(EAR_UV[0], EAR_UV[1])
+                                .addBox(-1.0F, -2.0F, -2.0F, 2.0F, 4.0F, 4.0F)
+                        : CubeListBuilder.create(),
                 PartPose.offset(EAR_X, EAR_Y, 0.0F));
-        final PartDefinition antenna = head.addOrReplaceChild("antenna", CubeListBuilder.create(), PartPose.offset(0.0F, HEAD_TOP_Y, 0.0F));
+        final PartDefinition antenna =
+                head.addOrReplaceChild(
+                        "antenna",
+                        CubeListBuilder.create(),
+                        PartPose.offset(0.0F, HEAD_TOP_Y, 0.0F));
         antenna.addOrReplaceChild(
                 "stalk",
-                body ? CubeListBuilder.create().texOffs(STALK_UV[0], STALK_UV[1]).addBox(-0.5F, -STALK_LENGTH, -0.5F, 1.0F, STALK_LENGTH, 1.0F) : CubeListBuilder.create(),
+                body
+                        ? CubeListBuilder.create()
+                                .texOffs(STALK_UV[0], STALK_UV[1])
+                                .addBox(-0.5F, -STALK_LENGTH, -0.5F, 1.0F, STALK_LENGTH, 1.0F)
+                        : CubeListBuilder.create(),
                 PartPose.ZERO);
         final CubeListBuilder bulb;
         if (layer == Layer.BODY) {
-            bulb = CubeListBuilder.create().texOffs(BULB_UV[0], BULB_UV[1]).addBox(-2.0F, -4.0F, -2.0F, 4.0F, 4.0F, 4.0F);
+            bulb =
+                    CubeListBuilder.create()
+                            .texOffs(BULB_UV[0], BULB_UV[1])
+                            .addBox(-2.0F, -4.0F, -2.0F, 4.0F, 4.0F, 4.0F);
         } else if (layer == Layer.BULB) {
-            bulb = CubeListBuilder.create().texOffs(BULB_UV[0], BULB_UV[1]).addBox(-2.0F, -4.0F, -2.0F, 4.0F, 4.0F, 4.0F, new CubeDeformation(BULB_GLOW_GROW));
+            bulb =
+                    CubeListBuilder.create()
+                            .texOffs(BULB_UV[0], BULB_UV[1])
+                            .addBox(
+                                    -2.0F,
+                                    -4.0F,
+                                    -2.0F,
+                                    4.0F,
+                                    4.0F,
+                                    4.0F,
+                                    new CubeDeformation(BULB_GLOW_GROW));
         } else {
             bulb = CubeListBuilder.create();
         }
@@ -222,18 +275,36 @@ public final class RobotModel extends EntityModel<RobotRenderState>
             head.addOrReplaceChild(
                     "face_" + cell.getKey(),
                     layer == Layer.FACE
-                            ? CubeListBuilder.create().texOffs(cell.getValue()[0], cell.getValue()[1]).addBox(-FACE_CELL_WIDTH / 2.0F, -7.0F, -4.0F - QUAD_OFFSET, FACE_CELL_WIDTH, FACE_CELL_HEIGHT, 0.0F, front)
+                            ? CubeListBuilder.create()
+                                    .texOffs(cell.getValue()[0], cell.getValue()[1])
+                                    .addBox(
+                                            -FACE_CELL_WIDTH / 2.0F,
+                                            -7.0F,
+                                            -4.0F - QUAD_OFFSET,
+                                            FACE_CELL_WIDTH,
+                                            FACE_CELL_HEIGHT,
+                                            0.0F,
+                                            front)
                             : CubeListBuilder.create(),
                     PartPose.ZERO);
         }
 
         torso.addOrReplaceChild(
                 "right_arm",
-                body ? CubeListBuilder.create().texOffs(ARM_UV[0], ARM_UV[1]).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F) : CubeListBuilder.create(),
+                body
+                        ? CubeListBuilder.create()
+                                .texOffs(ARM_UV[0], ARM_UV[1])
+                                .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F)
+                        : CubeListBuilder.create(),
                 PartPose.offset(-SHOULDER_X, SHOULDER_Y, 0.0F));
         torso.addOrReplaceChild(
                 "left_arm",
-                body ? CubeListBuilder.create().mirror().texOffs(ARM_UV[0], ARM_UV[1]).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F) : CubeListBuilder.create(),
+                body
+                        ? CubeListBuilder.create()
+                                .mirror()
+                                .texOffs(ARM_UV[0], ARM_UV[1])
+                                .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F)
+                        : CubeListBuilder.create(),
                 PartPose.offset(SHOULDER_X, SHOULDER_Y, 0.0F));
     }
 
@@ -258,7 +329,8 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         poseStack.translate(0.0F, -2.0F / 16.0F, 0.0F);
     }
 
-    // ---- animation -------------------------------------------------------------------------------------------
+    // ---- animation
+    // -------------------------------------------------------------------------------------------
 
     @Override
     public void setupAnim(final @NotNull RobotRenderState state) {
@@ -358,7 +430,8 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         if (speed > 0.05F || state.carrying) {
             return;
         }
-        final float phase = Math.floorMod((int) t + state.idlePhase * 53, (int) IDLE_CYCLE_TICKS) + (t % 1.0F);
+        final float phase =
+                Math.floorMod((int) t + state.idlePhase * 53, (int) IDLE_CYCLE_TICKS) + (t % 1.0F);
         if (phase >= TILT_START && phase < TILT_END) {
             final float p = (phase - TILT_START) / (TILT_END - TILT_START);
             this.head.zRot += Mth.sin(p * Mth.PI) * 0.4F;
@@ -406,7 +479,8 @@ public final class RobotModel extends EntityModel<RobotRenderState>
 
     private void animateAntenna(final RobotRenderState state, final float t) {
         final float walk = Math.min(state.walkAnimationSpeed, 1.0F);
-        this.antenna.xRot += Mth.sin(t * 0.12F) * 0.06F + Mth.sin(state.walkAnimationPos * 1.3F) * 0.12F * walk;
+        this.antenna.xRot +=
+                Mth.sin(t * 0.12F) * 0.06F + Mth.sin(state.walkAnimationPos * 1.3F) * 0.12F * walk;
         this.antenna.zRot += Mth.cos(t * 0.09F) * 0.07F;
         if (state.emotion == RobotEmotion.HAPPY) {
             this.antenna.zRot += Mth.sin(t * 0.8F) * 0.2F;
@@ -417,12 +491,15 @@ public final class RobotModel extends EntityModel<RobotRenderState>
     }
 
     private void applyActions(final RobotRenderState state, final float t) {
-        final float reach = Math.max(
-                state.actionProgress(RobotAction.REACH_CHEST), state.actionProgress(RobotAction.DEPOSIT));
+        final float reach =
+                Math.max(
+                        state.actionProgress(RobotAction.REACH_CHEST),
+                        state.actionProgress(RobotAction.DEPOSIT));
         if (reach >= 0.0F) {
             final float w = Mth.sin(reach * Mth.PI);
             final boolean deposit = state.actionProgress(RobotAction.DEPOSIT) >= 0.0F;
-            final float pitch = deposit ? -1.2F * w - 0.4F * Mth.sin(reach * Mth.TWO_PI) : -1.5F * w;
+            final float pitch =
+                    deposit ? -1.2F * w - 0.4F * Mth.sin(reach * Mth.TWO_PI) : -1.5F * w;
             this.rightArm.xRot = Mth.lerp(w, this.rightArm.xRot, pitch);
             this.leftArm.xRot = Mth.lerp(w, this.leftArm.xRot, pitch);
             this.body.xRot += 0.25F * w;
@@ -456,7 +533,8 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         if (wave >= 0.0F && !state.sleeping) {
             final float ease = Math.min(1.0F, Math.min(wave * 5.0F, (1.0F - wave) * 5.0F));
             this.rightArm.xRot = Mth.lerp(ease, this.rightArm.xRot, 0.0F);
-            this.rightArm.zRot = Mth.lerp(ease, this.rightArm.zRot, 2.6F + Mth.sin(t * 0.9F) * 0.35F);
+            this.rightArm.zRot =
+                    Mth.lerp(ease, this.rightArm.zRot, 2.6F + Mth.sin(t * 0.9F) * 0.35F);
             this.rig.y -= Math.abs(Mth.sin(wave * Mth.PI * 3.0F)) * 1.2F;
         }
     }

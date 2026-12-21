@@ -16,10 +16,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Runs one work task at a time in WORK mode: deliver the pouch, press a switch, harvest, pick up
- * items, fetch from an input container. The cooldown between tasks is
- * {@value #TASK_COOLDOWN_TICKS} ticks and {@value #IDLE_SCAN_TICKS} ticks when nothing is to do;
- * the vanilla Copper Golem waits 60 to 100 ticks between trips
- * (CopperGolem constructor, TRANSPORT_ITEMS_COOLDOWN_TICKS).
+ * items, fetch from an input container. The cooldown between tasks is {@value #TASK_COOLDOWN_TICKS}
+ * ticks and {@value #IDLE_SCAN_TICKS} ticks when nothing is to do; the vanilla Copper Golem waits
+ * 60 to 100 ticks between trips (CopperGolem constructor, TRANSPORT_ITEMS_COOLDOWN_TICKS).
  */
 public final class RobotWorkGoal extends Goal {
     private static final int TASK_COOLDOWN_TICKS = 6;
@@ -38,7 +37,8 @@ public final class RobotWorkGoal extends Goal {
 
     private WorkContext context() {
         if (this.context == null) {
-            final WorkContext created = new WorkContext(this.robot, (ServerLevel) this.robot.level());
+            final WorkContext created =
+                    new WorkContext(this.robot, (ServerLevel) this.robot.level());
             this.context = created;
             this.tasks =
                     List.of(
@@ -53,7 +53,9 @@ public final class RobotWorkGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!this.robot.isWorking() || this.robot.isOrderedToSit() || this.robot.getTarget() != null) {
+        if (!this.robot.isWorking()
+                || this.robot.isOrderedToSit()
+                || this.robot.getTarget() != null) {
             return false;
         }
         if (--this.cooldown > 0) {
