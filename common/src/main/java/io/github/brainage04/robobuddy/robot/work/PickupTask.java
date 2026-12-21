@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** Collects a dropped item into the pouch when a chest in the work area can take it. */
 public final class PickupTask extends WorkTask {
-    private static final double PICKUP_DISTANCE_SQR = 2.25;
+    private static final double PICKUP_DISTANCE_SQR = 4.0;
     private static final int REPATH_TICKS = 10;
     private static final int MAX_TICKS = 300;
 
@@ -50,7 +50,11 @@ public final class PickupTask extends WorkTask {
                         .min(Comparator.comparingDouble(item -> item.distanceToSqr(robot)))
                         .orElse(null);
         this.ticks = 0;
-        return this.target != null && this.walkTo(this.target);
+        if (this.target == null) {
+            return false;
+        }
+        this.walkTo(this.target);
+        return true;
     }
 
     private boolean hasDestination(final ItemStack stack, final List<ContainerTarget> containers) {
@@ -83,9 +87,6 @@ public final class PickupTask extends WorkTask {
             }
             return true;
         }
-        if (this.ticks % REPATH_TICKS == 0 && !this.walkTo(item)) {
-            return true;
-        }
-        return false;
+        return this.ticks % REPATH_TICKS == 0 && !this.walkTo(item);
     }
 }

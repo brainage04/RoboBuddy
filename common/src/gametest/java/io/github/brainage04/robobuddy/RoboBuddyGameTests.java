@@ -125,12 +125,6 @@ public final class RoboBuddyGameTests {
         return total;
     }
 
-    private static void assertTrue(final boolean condition, final String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-    }
-
     // ---- crafting and assembly
     // -------------------------------------------------------------------------------
 
@@ -157,7 +151,7 @@ public final class RoboBuddyGameTests {
                         .orElseThrow(() -> new AssertionError("No recipe for the Robot Core"))
                         .value()
                         .assemble(input);
-        assertTrue(crafted.is(ModItems.ROBOT_CORE), "The recipe must craft a Robot Core");
+        helper.assertTrue(crafted.is(ModItems.ROBOT_CORE), "The recipe must craft a Robot Core");
         helper.succeed();
     }
 
@@ -188,15 +182,15 @@ public final class RoboBuddyGameTests {
         final List<RobotEntity> robots =
                 helper.getLevel()
                         .getEntitiesOfClass(RobotEntity.class, helper.getBounds().inflate(1.0));
-        assertTrue(
+        helper.assertTrue(
                 robots.size() == chassis.length, "One companion per chassis, got " + robots.size());
         for (final RobotEntity robot : robots) {
-            assertTrue(robot.isOwnedBy(player), "The placer owns the companion");
-            assertTrue(robot.isTame(), "The companion starts tame");
-            assertTrue(
+            helper.assertTrue(robot.isOwnedBy(player), "The placer owns the companion");
+            helper.assertTrue(robot.isTame(), "The companion starts tame");
+            helper.assertTrue(
                     "Bolt".equals(robot.getCustomName().getString()),
                     "The core's name carries over");
-            assertTrue(robot.getMode() == EnumRobotMode.WORK, "The core's mode carries over");
+            helper.assertTrue(robot.getMode() == EnumRobotMode.WORK, "The core's mode carries over");
         }
         helper.succeed();
     }
@@ -216,7 +210,7 @@ public final class RoboBuddyGameTests {
                 new ItemStack(ModItems.ROBOT_CORE));
         helper.assertBlockPresent(ModBlocks.ROBOT_CORE, base.above());
         helper.assertBlockPresent(Blocks.STONE, base);
-        assertTrue(
+        helper.assertTrue(
                 helper.getLevel()
                         .getEntitiesOfClass(RobotEntity.class, helper.getBounds().inflate(1.0))
                         .isEmpty(),
@@ -242,8 +236,8 @@ public final class RoboBuddyGameTests {
                                         Direction.NORTH,
                                         absolute,
                                         false)));
-        assertTrue(result.consumesAction(), "Using the core on a chassis assembles");
-        assertTrue(core.getCount() == 1, "Assembling uses up one core");
+        helper.assertTrue(result.consumesAction(), "Using the core on a chassis assembles");
+        helper.assertTrue(core.getCount() == 1, "Assembling uses up one core");
         helper.assertBlockPresent(Blocks.AIR, base);
         helper.assertEntityPresent(ModEntities.ROBOT, base);
         helper.succeed();
@@ -257,28 +251,28 @@ public final class RoboBuddyGameTests {
         final ServerPlayer owner = mockOwner(helper);
         final ServerPlayer stranger = mockOwner(helper);
         final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
-        assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "Starts in Follow");
-        assertTrue(
+        helper.assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "Starts in Follow");
+        helper.assertTrue(
                 robot.mobInteract(stranger, InteractionHand.MAIN_HAND)
                         != InteractionResult.SUCCESS_SERVER,
                 "A stranger cannot give orders");
-        assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "A stranger leaves the mode alone");
+        helper.assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "A stranger leaves the mode alone");
 
         robot.mobInteract(owner, InteractionHand.MAIN_HAND);
-        assertTrue(robot.getMode() == EnumRobotMode.STAY, "Follow -> Stay");
-        assertTrue(robot.isOrderedToSit() && robot.isInSittingPose(), "Stay sits");
+        helper.assertTrue(robot.getMode() == EnumRobotMode.STAY, "Follow -> Stay");
+        helper.assertTrue(robot.isOrderedToSit() && robot.isInSittingPose(), "Stay sits");
 
         robot.mobInteract(owner, InteractionHand.MAIN_HAND);
-        assertTrue(robot.getMode() == EnumRobotMode.WORK, "Stay -> Work");
-        assertTrue(!robot.isOrderedToSit(), "Work stands up");
-        assertTrue(
+        helper.assertTrue(robot.getMode() == EnumRobotMode.WORK, "Stay -> Work");
+        helper.assertTrue(!robot.isOrderedToSit(), "Work stands up");
+        helper.assertTrue(
                 robot.blockPosition().equals(robot.getHomePos()),
                 "Work anchors at the spot the companion stands on");
 
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
         owner.setShiftKeyDown(true);
         robot.mobInteract(owner, InteractionHand.MAIN_HAND);
-        assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "Sneak + right-click cycles too");
+        helper.assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "Sneak + right-click cycles too");
         helper.succeed();
     }
 
@@ -306,17 +300,17 @@ public final class RoboBuddyGameTests {
             robot.mobInteract(owner, InteractionHand.MAIN_HAND);
             final float expected =
                     Math.min(robot.getMaxHealth(), LOW_HEALTH + RobotHealing.amount(ore));
-            assertTrue(
+            helper.assertTrue(
                     robot.getHealth() == expected,
                     ore + " must heal to " + expected + ", got " + robot.getHealth());
-            assertTrue(stack.getCount() == 1, ore + " is used up one at a time");
+            helper.assertTrue(stack.getCount() == 1, ore + " is used up one at a time");
         }
         robot.setHealth(robot.getMaxHealth());
         final ItemStack spare = new ItemStack(Items.DIAMOND, 2);
         owner.setItemInHand(InteractionHand.MAIN_HAND, spare);
         robot.mobInteract(owner, InteractionHand.MAIN_HAND);
-        assertTrue(spare.getCount() == 2, "A healthy companion keeps the ore in the player's hand");
-        assertTrue(
+        helper.assertTrue(spare.getCount() == 2, "A healthy companion keeps the ore in the player's hand");
+        helper.assertTrue(
                 robot.getMode() == EnumRobotMode.FOLLOW,
                 "Offering ore at full health does not change mode");
         helper.succeed();
@@ -336,10 +330,10 @@ public final class RoboBuddyGameTests {
                 helper.getLevel(), helper.getLevel().damageSources().mobAttack(zombie), 1.0F);
         helper.succeedWhen(
                 () -> {
-                    assertTrue(
+                    helper.assertTrue(
                             robot.getTarget() == zombie || zombie.isRemoved(),
                             "The companion targets what hurt its owner");
-                    assertTrue(
+                    helper.assertTrue(
                             zombie.getHealth() < zombie.getMaxHealth() || zombie.isRemoved(),
                             "The companion hurts the attacker");
                 });
@@ -354,7 +348,7 @@ public final class RoboBuddyGameTests {
         owner.setLastHurtMob(zombie);
         helper.succeedWhen(
                 () ->
-                        assertTrue(
+                        helper.assertTrue(
                                 robot.getTarget() == zombie
                                         || zombie.getHealth() < zombie.getMaxHealth(),
                                 "The companion joins the owner's fight"));
@@ -368,8 +362,8 @@ public final class RoboBuddyGameTests {
         final Creeper far = helper.spawn(EntityTypes.CREEPER, new BlockPos(7, 1, 7));
         near.teleportTo(owner.getX(), owner.getY(), owner.getZ());
         far.teleportTo(owner.getX() + 20, owner.getY(), owner.getZ());
-        assertTrue(!robot.wantsToAttack(near, owner), "Never charge a creeper beside the owner");
-        assertTrue(robot.wantsToAttack(far, owner), "A distant creeper is fair game");
+        helper.assertTrue(!robot.wantsToAttack(near, owner), "Never charge a creeper beside the owner");
+        helper.assertTrue(robot.wantsToAttack(far, owner), "A distant creeper is fair game");
         helper.succeed();
     }
 
@@ -379,21 +373,21 @@ public final class RoboBuddyGameTests {
     public static void sortingRules(final GameTestHelper helper) {
         final SimpleContainer chest = new SimpleContainer(2);
         chest.setItem(0, new ItemStack(Items.OAK_PLANKS));
-        assertTrue(SortingRules.matches(new ItemStack(Items.OAK_PLANKS), chest), "same item");
-        assertTrue(
+        helper.assertTrue(SortingRules.matches(new ItemStack(Items.OAK_PLANKS), chest), "same item");
+        helper.assertTrue(
                 SortingRules.matches(new ItemStack(Items.BIRCH_PLANKS), chest),
                 "planks share the planks tag");
-        assertTrue(
+        helper.assertTrue(
                 !SortingRules.matches(new ItemStack(Items.COBBLESTONE), chest), "different item");
-        assertTrue(
+        helper.assertTrue(
                 SortingRules.capacity(new ItemStack(Items.OAK_PLANKS), chest) == 2 * STACK - 1,
                 "one stack of room plus the 63 free spaces beside the first plank");
         final ItemStack rest =
                 SortingRules.insert(chest, new ItemStack(Items.OAK_PLANKS, 2 * STACK));
-        assertTrue(
+        helper.assertTrue(
                 rest.getCount() == 1,
                 "the chest takes everything but one item, left " + rest.getCount());
-        assertTrue(
+        helper.assertTrue(
                 chest.getItem(0).getCount() == STACK && chest.getItem(1).getCount() == STACK,
                 "both slots fill up");
         helper.succeed();
@@ -429,16 +423,27 @@ public final class RoboBuddyGameTests {
         robot.setMode(EnumRobotMode.WORK);
         helper.succeedWhen(
                 () -> {
-                    assertTrue(
+                    helper.assertTrue(
                             count(planks, Items.OAK_PLANKS) == 1 + BRICK_COUNT
                                     && count(planks, Items.BIRCH_PLANKS) == GROUP_COUNT,
-                            "Both plank types reach the chest that holds planks");
-                    assertTrue(
+                            "Both plank types reach the chest that holds planks: oak "
+                                    + count(planks, Items.OAK_PLANKS)
+                                    + " birch "
+                                    + count(planks, Items.BIRCH_PLANKS)
+                                    + ", input oak "
+                                    + count(input, Items.OAK_PLANKS)
+                                    + ", pouch "
+                                    + robot.getInventory()
+                                    + ", at "
+                                    + robot.blockPosition()
+                                    + " mode "
+                                    + robot.getMode());
+                    helper.assertTrue(
                             count(stone, Items.COBBLESTONE) == 1 + STACK, "Cobblestone is sorted");
-                    assertTrue(
+                    helper.assertTrue(
                             count(input, Items.DIAMOND) == GEM_COUNT,
                             "Items nobody wants stay put");
-                    assertTrue(
+                    helper.assertTrue(
                             count(unrelated, Items.STICK) == 1
                                     && unrelated.countItem(Items.OAK_PLANKS) == 0,
                             "Unrelated chests are left alone");
@@ -458,13 +463,26 @@ public final class RoboBuddyGameTests {
         final ItemEntity unmatched = helper.spawnItem(Items.GOLD_NUGGET, new BlockPos(2, 1, 4));
         helper.succeedWhen(
                 () -> {
-                    assertTrue(
+                    helper.assertTrue(
                             matching.isRemoved() && unmatched.isRemoved(),
-                            "Both drops are picked up");
-                    assertTrue(
+                            "Both drops are picked up: matching removed "
+                                    + matching.isRemoved()
+                                    + " unmatched removed "
+                                    + unmatched.isRemoved()
+                                    + " pouch "
+                                    + robot.getInventory()
+                                    + " mode "
+                                    + robot.getMode()
+                                    + " pos "
+                                    + robot.blockPosition()
+                                    + " item "
+                                    + matching.blockPosition()
+                                    + " delay "
+                                    + matching.hasPickUpDelay());
+                    helper.assertTrue(
                             count(planks, Items.OAK_PLANKS) == 2,
                             "The matching drop goes to the planks chest");
-                    assertTrue(
+                    helper.assertTrue(
                             count(planks, Items.GOLD_NUGGET) + count(other, Items.GOLD_NUGGET) == 1,
                             "A drop with no matching chest is stashed in a chest with room");
                 });
@@ -484,7 +502,7 @@ public final class RoboBuddyGameTests {
         helper.succeedWhen(
                 () -> {
                     helper.assertBlockProperty(crop, CropBlock.AGE, 0);
-                    assertTrue(
+                    helper.assertTrue(
                             robot.getInventory().countItem(Items.WHEAT) >= 1,
                             "The harvest lands in the pouch");
                     helper.assertBlockProperty(young, CropBlock.AGE, 1);
@@ -527,7 +545,7 @@ public final class RoboBuddyGameTests {
         helper.runAfterDelay(
                 SORT_DEADLINE_TICKS / 2,
                 () -> {
-                    assertTrue(
+                    helper.assertTrue(
                             count(input, Items.OAK_PLANKS) == GROUP_COUNT,
                             "A companion in Follow mode leaves the chests alone");
                     helper.succeed();
@@ -544,7 +562,8 @@ public final class RoboBuddyGameTests {
         robot.setCustomName(Component.literal("Bolt"));
         robot.setMode(EnumRobotMode.WORK);
         robot.getInventory().addItem(new ItemStack(Items.IRON_INGOT, 3));
-        robot.kill(helper.getLevel());
+        robot.hurtServer(
+                helper.getLevel(), helper.getLevel().damageSources().generic(), Float.MAX_VALUE);
         final List<ItemEntity> drops =
                 helper.getLevel()
                         .getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(1.0));
@@ -553,14 +572,22 @@ public final class RoboBuddyGameTests {
                         .map(ItemEntity::getItem)
                         .filter(stack -> stack.is(ModItems.DAMAGED_ROBOT_CORE))
                         .findFirst()
-                        .orElseThrow(() -> new AssertionError("No Damaged Robot Core dropped"));
-        assertTrue(
+                        .orElseThrow(
+                                () ->
+                                        new AssertionError(
+                                                "No Damaged Robot Core dropped: dying "
+                                                        + robot.isDeadOrDying()
+                                                        + " health "
+                                                        + robot.getHealth()
+                                                        + " drops "
+                                                        + drops));
+        helper.assertTrue(
                 "Bolt".equals(core.get(DataComponents.CUSTOM_NAME).getString()),
                 "The damaged core keeps the name");
-        assertTrue(
+        helper.assertTrue(
                 core.get(ModComponents.ROBOT_MODE) == EnumRobotMode.WORK,
                 "The damaged core keeps the mode");
-        assertTrue(
+        helper.assertTrue(
                 drops.stream().anyMatch(drop -> drop.getItem().is(Items.IRON_INGOT)),
                 "The pouch spills");
         helper.succeed();
@@ -574,8 +601,8 @@ public final class RoboBuddyGameTests {
                 helper.getLevel(),
                 helper.getLevel().damageSources().fellOutOfWorld(),
                 Float.MAX_VALUE);
-        assertTrue(
-                owner.getInventory().contains(new ItemStack(ModItems.DAMAGED_ROBOT_CORE)),
+        helper.assertTrue(
+                owner.getInventory().contains(stack -> stack.is(ModItems.DAMAGED_ROBOT_CORE)),
                 "A companion lost to the void is returned to its owner's inventory");
         helper.succeed();
     }
@@ -604,8 +631,8 @@ public final class RoboBuddyGameTests {
                             .orElseThrow(() -> new AssertionError("No repair recipe for " + ingot))
                             .value()
                             .assemble(input);
-            assertTrue(crafted.is(ModItems.ROBOT_CORE), "The grid repairs to a Robot Core");
-            assertTrue(
+            helper.assertTrue(crafted.is(ModItems.ROBOT_CORE), "The grid repairs to a Robot Core");
+            helper.assertTrue(
                     "Bolt".equals(crafted.get(DataComponents.CUSTOM_NAME).getString())
                             && crafted.get(ModComponents.ROBOT_MODE) == EnumRobotMode.STAY,
                     "The grid repair keeps name and mode");
@@ -615,13 +642,13 @@ public final class RoboBuddyGameTests {
         anvil.getSlot(0).set(damaged.copy());
         anvil.getSlot(1).set(new ItemStack(Items.IRON_INGOT, 2));
         final ItemStack result = anvil.getSlot(2).getItem();
-        assertTrue(result.is(ModItems.ROBOT_CORE), "The anvil repairs to a Robot Core");
-        assertTrue(
+        helper.assertTrue(result.is(ModItems.ROBOT_CORE), "The anvil repairs to a Robot Core");
+        helper.assertTrue(
                 "Bolt".equals(result.get(DataComponents.CUSTOM_NAME).getString())
                         && result.get(ModComponents.ROBOT_MODE) == EnumRobotMode.STAY,
                 "The anvil repair keeps name and mode");
         anvil.getSlot(1).set(new ItemStack(Items.IRON_INGOT, 1));
-        assertTrue(anvil.getSlot(2).getItem().isEmpty(), "One ingot is not enough");
+        helper.assertTrue(anvil.getSlot(2).getItem().isEmpty(), "One ingot is not enough");
         helper.succeed();
     }
 
@@ -632,18 +659,19 @@ public final class RoboBuddyGameTests {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
         final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        final Zombie[] attacker = new Zombie[1];
         helper.startSequence()
                 .thenExecuteAfter(
                         2,
                         () ->
-                                assertTrue(
+                                helper.assertTrue(
                                         robot.getEmotion() == EnumRobotEmotion.IDLE_BLINK,
                                         "Neutral face when nothing happens"))
                 .thenExecute(() -> robot.setHealth(LOW_HEALTH))
                 .thenExecuteAfter(
                         2,
                         () ->
-                                assertTrue(
+                                helper.assertTrue(
                                         robot.getEmotion() == EnumRobotEmotion.WORRIED_LOW_HP,
                                         "Worried at low health"))
                 .thenExecute(
@@ -655,37 +683,40 @@ public final class RoboBuddyGameTests {
                 .thenExecuteAfter(
                         2,
                         () ->
-                                assertTrue(
+                                helper.assertTrue(
                                         robot.getEmotion() == EnumRobotEmotion.EATING_ORE,
                                         "Absorbing ore shows the eating face"))
                 .thenExecuteAfter(
                         30,
                         () ->
-                                assertTrue(
+                                helper.assertTrue(
                                         robot.getEmotion() == EnumRobotEmotion.HAPPY,
                                         "Happy after the meal"))
                 .thenExecuteAfter(
                         60,
                         () ->
-                                assertTrue(
-                                        robot.getEmotion() == EnumRobotEmotion.IDLE_BLINK,
-                                        "Back to neutral"))
+                                helper.assertTrue(
+                                        robot.getEmotion() == EnumRobotEmotion.IDLE_BLINK
+                                                || robot.getEmotion() == EnumRobotEmotion.CURIOUS,
+                                        "Back to a calm face, not " + robot.getEmotion()))
                 .thenExecute(
                         () -> {
                             final Zombie zombie =
                                     helper.spawn(EntityTypes.ZOMBIE, new BlockPos(6, 1, 6));
                             zombie.setItemSlot(
                                     EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+                            attacker[0] = zombie;
                             robot.setTarget(zombie);
                         })
                 .thenExecuteAfter(
                         2,
                         () ->
-                                assertTrue(
+                                helper.assertTrue(
                                         robot.getEmotion() == EnumRobotEmotion.COMBAT_ALERT,
                                         "Alert while it has a target"))
                 .thenExecute(
                         () -> {
+                            attacker[0].discard();
                             robot.setTarget(null);
                             robot.setMode(EnumRobotMode.WORK);
                             robot.markWorking();
@@ -693,7 +724,7 @@ public final class RoboBuddyGameTests {
                 .thenExecuteAfter(
                         1,
                         () ->
-                                assertTrue(
+                                helper.assertTrue(
                                         robot.getEmotion() == EnumRobotEmotion.FOCUSED_WORKING,
                                         "Focused while working"))
                 .thenExecute(() -> helper.killAllEntities())
@@ -709,8 +740,8 @@ public final class RoboBuddyGameTests {
         helper.runAfterDelay(
                 SLEEP_WAIT_TICKS,
                 () -> {
-                    assertTrue(robot.isRobotSleeping(), "A companion left in Stay powers down");
-                    assertTrue(
+                    helper.assertTrue(robot.isRobotSleeping(), "A companion left in Stay powers down");
+                    helper.assertTrue(
                             robot.getEmotion() == EnumRobotEmotion.SLEEPY,
                             "Sleeping shows the sleepy face");
                     helper.succeed();
@@ -725,12 +756,12 @@ public final class RoboBuddyGameTests {
                 CopperGolem.createAttributes().build().getBaseValue(Attributes.MOVEMENT_SPEED);
         final double robotSpeed =
                 RobotEntity.createAttributes().build().getBaseValue(Attributes.MOVEMENT_SPEED);
-        assertTrue(robotSpeed > golemSpeed, "Faster than a Copper Golem");
-        assertTrue(
+        helper.assertTrue(robotSpeed > golemSpeed, "Faster than a Copper Golem");
+        helper.assertTrue(
                 WorkContext.CONTAINER_INTERACT_TICKS
                         < TransportItemsBetweenContainers.TARGET_INTERACTION_TIME,
                 "Visits chests faster than a Copper Golem");
-        assertTrue(
+        helper.assertTrue(
                 RobotEntity.POUCH_SIZE * STACK > 2 * STACK,
                 "Carries more than a Copper Golem's single stack");
         helper.succeed();

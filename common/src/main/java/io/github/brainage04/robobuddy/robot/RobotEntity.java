@@ -617,16 +617,16 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
 
     @Override
     protected void dropEquipment(final @NotNull ServerLevel level) {
+        this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         super.dropEquipment(level);
         this.pouch.removeAllItems().forEach(stack -> this.spawnAtLocation(level, stack));
     }
 
+    /** The core drops whatever the mob-loot rule says: a companion is never lost to a game rule. */
     @Override
-    protected void dropCustomDeathLoot(
-            final @NotNull ServerLevel level,
-            final @NotNull DamageSource source,
-            final boolean killedByPlayer) {
-        super.dropCustomDeathLoot(level, source, killedByPlayer);
+    protected void dropAllDeathLoot(
+            final @NotNull ServerLevel level, final @NotNull DamageSource source) {
+        super.dropAllDeathLoot(level, source);
         final ItemStack core = new ItemStack(ModItems.DAMAGED_ROBOT_CORE);
         if (this.hasCustomName()) {
             core.set(DataComponents.CUSTOM_NAME, this.getCustomName());
