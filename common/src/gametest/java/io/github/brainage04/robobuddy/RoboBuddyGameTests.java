@@ -1,11 +1,646 @@
 package io.github.brainage04.robobuddy;
 
+import io.github.brainage04.robobuddy.block.RobotCoreBlock;
+import io.github.brainage04.robobuddy.registry.ModBlocks;
+import io.github.brainage04.robobuddy.registry.ModComponents;
+import io.github.brainage04.robobuddy.registry.ModEntities;
+import io.github.brainage04.robobuddy.registry.ModItems;
+import io.github.brainage04.robobuddy.robot.EnumRobotEmotion;
+import io.github.brainage04.robobuddy.robot.EnumRobotMode;
+import io.github.brainage04.robobuddy.robot.RobotEntity;
+import io.github.brainage04.robobuddy.robot.RobotHealing;
+import io.github.brainage04.robobuddy.robot.work.WorkContext;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.behavior.TransportItemsBetweenContainers;
+import net.minecraft.world.entity.animal.golem.CopperGolem;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.gametest.framework.GameTestHelper;
 
+/** Behaviour tests for the companion, run on a server through the Fabric GameTest wrappers. */
 public final class RoboBuddyGameTests {
+    private static final int FLOOR_SIZE = 7;
+    private static final float LOW_HEALTH = 5.0F;
+    private static final int SLEEP_WAIT_TICKS = 215;
+    private static final int MATURE_AGE = 7;
+    private static final int STACK = 64;
+    private static final int BRICK_COUNT = 40;
+    private static final int GROUP_COUNT = 10;
+    private static final int GEM_COUNT = 3;
+    private static final int SORT_DEADLINE_TICKS = 300;
+
     private RoboBuddyGameTests() {}
 
-    public static void placeholder(final GameTestHelper helper) {
+    // ---- helpers ---------------------------------------------------------------------------------------------
+
+    private static void floor(final GameTestHelper helper) {
+        for (int x = 0; x <= FLOOR_SIZE; x++) {
+            for (int z = 0; z <= FLOOR_SIZE; z++) {
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            }
+        }
+    }
+
+    private static RobotEntity ownedRobot(
+            final GameTestHelper helper, final BlockPos pos, final ServerPlayer owner) {
+        final RobotEntity robot = helper.spawn(ModEntities.ROBOT, pos);
+        robot.tame(owner);
+        return robot;
+    }
+
+    private static ChestBlockEntity chest(
+            final GameTestHelper helper, final BlockPos pos, final Block block, final ItemStack... items) {
+        helper.setBlock(pos, block);
+        final ChestBlockEntity chest = helper.getBlockEntity(pos, ChestBlockEntity.class);
+        for (int slot = 0; slot < items.length; slot++) {
+            chest.setItem(slot, items[slot]);
+        }
+        return chest;
+    }
+
+    private static int count(final Container container, final Item item) {
+        int total = 0;
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            final ItemStack stack = container.getItem(slot);
+            if (stack.is(item)) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
+
+    private static void assertTrue(final boolean condition, final String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+
+    // ---- crafting and assembly -------------------------------------------------------------------------------
+
+    public static void robotCoreCrafting(final GameTestHelper helper) {
+        final CraftingInput input =
+                CraftingInput.of(
+                        3,
+                        3,
+                        List.of(
+                                new ItemStack(Items.AMETHYST_SHARD),
+                                new ItemStack(Items.REDSTONE_BLOCK),
+                                new ItemStack(Items.AMETHYST_SHARD),
+                                new ItemStack(Items.IRON_BLOCK),
+                                new ItemStack(Items.DIAMOND),
+                                new ItemStack(Items.IRON_BLOCK),
+                                new ItemStack(Items.COPPER_INGOT),
+                                new ItemStack(Items.GLOWSTONE),
+                                new ItemStack(Items.COPPER_INGOT)));
+        final ItemStack crafted =
+                helper.getLevel()
+                        .getServer()
+                        .getRecipeManager()
+                        .getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+                        .orElseThrow(() -> new AssertionError("No recipe for the Robot Core"))
+                        .value()
+                        .assemble(input);
+        assertTrue(crafted.is(ModItems.ROBOT_CORE), "The recipe must craft a Robot Core");
+        helper.succeed();
+    }
+
+    public static void assemblyOnChassis(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        final ItemStack core = new ItemStack(ModItems.ROBOT_CORE);
+        core.set(DataComponents.CUSTOM_NAME, Component.literal("Bolt"));
+        core.set(ModComponents.ROBOT_MODE, EnumRobotMode.WORK);
+        final Block[] chassis = {
+            Blocks.IRON_BLOCK,
+            Blocks.COPPER_BLOCK.weathering().unaffected(),
+            Blocks.COPPER_BLOCK.waxed().oxidized()
+        };
+        for (int i = 0; i < chassis.length; i++) {
+            final BlockPos base = new BlockPos(1 + i * 2, 1, 1);
+            helper.setBlock(base, chassis[i]);
+            final BlockState coreState =
+                    ModBlocks.ROBOT_CORE
+                            .defaultBlockState()
+                            .setValue(RobotCoreBlock.FACING, Direction.SOUTH);
+            helper.setBlock(base.above(), coreState);
+            ModBlocks.ROBOT_CORE.setPlacedBy(
+                    helper.getLevel(), helper.absolutePos(base.above()), coreState, player, core);
+            helper.assertBlockPresent(Blocks.AIR, base);
+            helper.assertBlockPresent(Blocks.AIR, base.above());
+        }
+        final List<RobotEntity> robots =
+                helper.getLevel()
+                        .getEntitiesOfClass(
+                                RobotEntity.class,
+                                helper.getBounds().inflate(1.0));
+        assertTrue(robots.size() == chassis.length, "One companion per chassis, got " + robots.size());
+        for (final RobotEntity robot : robots) {
+            assertTrue(robot.isOwnedBy(player), "The placer owns the companion");
+            assertTrue(robot.isTame(), "The companion starts tame");
+            assertTrue(
+                    "Bolt".equals(robot.getCustomName().getString()),
+                    "The core's name carries over");
+            assertTrue(robot.getMode() == EnumRobotMode.WORK, "The core's mode carries over");
+        }
+        helper.succeed();
+    }
+
+    public static void coreOnPlainBlockDoesNothing(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        final BlockPos base = new BlockPos(2, 1, 2);
+        helper.setBlock(base, Blocks.STONE);
+        final BlockState coreState = ModBlocks.ROBOT_CORE.defaultBlockState();
+        helper.setBlock(base.above(), coreState);
+        ModBlocks.ROBOT_CORE.setPlacedBy(
+                helper.getLevel(),
+                helper.absolutePos(base.above()),
+                coreState,
+                player,
+                new ItemStack(ModItems.ROBOT_CORE));
+        helper.assertBlockPresent(ModBlocks.ROBOT_CORE, base.above());
+        helper.assertBlockPresent(Blocks.STONE, base);
+        assertTrue(
+                helper.getLevel()
+                        .getEntitiesOfClass(RobotEntity.class, helper.getBounds().inflate(1.0))
+                        .isEmpty(),
+                "No companion without a chassis");
+        helper.succeed();
+    }
+
+    public static void assemblyByUsingCore(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        final BlockPos base = new BlockPos(3, 1, 3);
+        helper.setBlock(base, Blocks.IRON_BLOCK);
+        final ItemStack core = new ItemStack(ModItems.ROBOT_CORE, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, core);
+        final BlockPos absolute = helper.absolutePos(base);
+        final InteractionResult result =
+                core.useOn(
+                        new UseOnContext(
+                                player,
+                                InteractionHand.MAIN_HAND,
+                                new BlockHitResult(
+                                        Vec3.atCenterOf(absolute), Direction.NORTH, absolute, false)));
+        assertTrue(result.consumesAction(), "Using the core on a chassis assembles");
+        assertTrue(core.getCount() == 1, "Assembling uses up one core");
+        helper.assertBlockPresent(Blocks.AIR, base);
+        helper.assertEntityPresent(ModEntities.ROBOT, base);
+        helper.succeed();
+    }
+
+    // ---- modes and interaction -------------------------------------------------------------------------------
+
+    public static void modeCycling(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "Starts in Follow");
+        assertTrue(
+                robot.mobInteract(stranger, InteractionHand.MAIN_HAND) != InteractionResult.SUCCESS_SERVER,
+                "A stranger cannot give orders");
+        assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "A stranger leaves the mode alone");
+
+        robot.mobInteract(owner, InteractionHand.MAIN_HAND);
+        assertTrue(robot.getMode() == EnumRobotMode.STAY, "Follow -> Stay");
+        assertTrue(robot.isOrderedToSit() && robot.isInSittingPose(), "Stay sits");
+
+        robot.mobInteract(owner, InteractionHand.MAIN_HAND);
+        assertTrue(robot.getMode() == EnumRobotMode.WORK, "Stay -> Work");
+        assertTrue(!robot.isOrderedToSit(), "Work stands up");
+        assertTrue(
+                robot.blockPosition().equals(robot.getHomePos()),
+                "Work anchors at the spot the companion stands on");
+
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        owner.setShiftKeyDown(true);
+        robot.mobInteract(owner, InteractionHand.MAIN_HAND);
+        assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "Sneak + right-click cycles too");
+        helper.succeed();
+    }
+
+    public static void healingWithOres(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        final Item[] ores = {
+            Items.RAW_IRON,
+            Items.RAW_COPPER,
+            Items.RAW_GOLD,
+            Items.IRON_INGOT,
+            Items.COPPER_INGOT,
+            Items.GOLD_INGOT,
+            Items.REDSTONE,
+            Items.LAPIS_LAZULI,
+            Items.EMERALD,
+            Items.DIAMOND,
+            Items.NETHERITE_INGOT
+        };
+        for (final Item ore : ores) {
+            robot.setHealth(LOW_HEALTH);
+            final ItemStack stack = new ItemStack(ore, 2);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            robot.mobInteract(owner, InteractionHand.MAIN_HAND);
+            final float expected =
+                    Math.min(robot.getMaxHealth(), LOW_HEALTH + RobotHealing.amount(new ItemStack(ore)));
+            assertTrue(robot.getHealth() == expected, ore + " must heal to " + expected + ", got " + robot.getHealth());
+            assertTrue(stack.getCount() == 1, ore + " is used up one at a time");
+        }
+        robot.setHealth(robot.getMaxHealth());
+        final ItemStack spare = new ItemStack(Items.DIAMOND, 2);
+        owner.setItemInHand(InteractionHand.MAIN_HAND, spare);
+        robot.mobInteract(owner, InteractionHand.MAIN_HAND);
+        assertTrue(spare.getCount() == 2, "A healthy companion keeps the ore in the player's hand");
+        assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "Offering ore at full health does not change mode");
+        helper.succeed();
+    }
+
+    // ---- combat ----------------------------------------------------------------------------------------------
+
+    public static void defendsOwner(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        final Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(5, 1, 5));
+        zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        zombie.setTarget(owner);
+        owner.hurtServer(
+                helper.getLevel(), helper.getLevel().damageSources().mobAttack(zombie), 1.0F);
+        helper.succeedWhen(
+                () -> {
+                    assertTrue(
+                            robot.getTarget() == zombie || zombie.isRemoved(),
+                            "The companion targets what hurt its owner");
+                    assertTrue(
+                            zombie.getHealth() < zombie.getMaxHealth() || zombie.isRemoved(),
+                            "The companion hurts the attacker");
+                });
+    }
+
+    public static void attacksWhatOwnerAttacks(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        final Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(5, 1, 5));
+        zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        owner.setLastHurtMob(zombie);
+        helper.succeedWhen(
+                () ->
+                        assertTrue(
+                                robot.getTarget() == zombie || zombie.getHealth() < zombie.getMaxHealth(),
+                                "The companion joins the owner's fight"));
+    }
+
+    public static void creepersAndOwnerSafety(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        final Creeper near = helper.spawn(EntityTypes.CREEPER, new BlockPos(2, 1, 2));
+        final Creeper far = helper.spawn(EntityTypes.CREEPER, new BlockPos(7, 1, 7));
+        near.teleportTo(owner.getX(), owner.getY(), owner.getZ());
+        far.teleportTo(owner.getX() + 20, owner.getY(), owner.getZ());
+        assertTrue(!robot.wantsToAttack(near, owner), "Never charge a creeper beside the owner");
+        assertTrue(robot.wantsToAttack(far, owner), "A distant creeper is fair game");
+        helper.succeed();
+    }
+
+    // ---- work: sorting, collecting, farming, switches --------------------------------------------------------
+
+    public static void sortsSeveralItemTypes(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final ChestBlockEntity input =
+                chest(
+                        helper,
+                        new BlockPos(1, 1, 1),
+                        Blocks.COPPER_CHEST.weathering().unaffected(),
+                        new ItemStack(Items.OAK_PLANKS, BRICK_COUNT),
+                        new ItemStack(Items.COBBLESTONE, STACK),
+                        new ItemStack(Items.BIRCH_PLANKS, GROUP_COUNT),
+                        new ItemStack(Items.DIAMOND, GEM_COUNT));
+        final ChestBlockEntity planks =
+                chest(helper, new BlockPos(6, 1, 1), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
+        final ChestBlockEntity stone =
+                chest(helper, new BlockPos(6, 1, 3), Blocks.CHEST, new ItemStack(Items.COBBLESTONE));
+        final ChestBlockEntity unrelated =
+                chest(helper, new BlockPos(6, 1, 5), Blocks.TRAPPED_CHEST, new ItemStack(Items.STICK));
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        robot.setMode(EnumRobotMode.WORK);
+        helper.succeedWhen(
+                () -> {
+                    assertTrue(
+                            count(planks, Items.OAK_PLANKS) == 1 + BRICK_COUNT
+                                    && count(planks, Items.BIRCH_PLANKS) == GROUP_COUNT,
+                            "Both plank types reach the chest that holds planks");
+                    assertTrue(count(stone, Items.COBBLESTONE) == 1 + STACK, "Cobblestone is sorted");
+                    assertTrue(count(input, Items.DIAMOND) == GEM_COUNT, "Items nobody wants stay put");
+                    assertTrue(count(unrelated, Items.STICK) == 1 && unrelated.countItem(Items.OAK_PLANKS) == 0,
+                            "Unrelated chests are left alone");
+                });
+    }
+
+    public static void collectsAndStashesDrops(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final ChestBlockEntity planks =
+                chest(helper, new BlockPos(6, 1, 1), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
+        final ChestBlockEntity other =
+                chest(helper, new BlockPos(6, 1, 5), Blocks.CHEST, new ItemStack(Items.STICK));
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        robot.setMode(EnumRobotMode.WORK);
+        final ItemEntity matching = helper.spawnItem(Items.OAK_PLANKS, new BlockPos(2, 1, 2));
+        final ItemEntity unmatched = helper.spawnItem(Items.GOLD_NUGGET, new BlockPos(2, 1, 4));
+        helper.succeedWhen(
+                () -> {
+                    assertTrue(matching.isRemoved() && unmatched.isRemoved(), "Both drops are picked up");
+                    assertTrue(count(planks, Items.OAK_PLANKS) == 2, "The matching drop goes to the planks chest");
+                    assertTrue(
+                            count(planks, Items.GOLD_NUGGET) + count(other, Items.GOLD_NUGGET) == 1,
+                            "A drop with no matching chest is stashed in a chest with room");
+                });
+    }
+
+    public static void harvestsAndReplants(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final BlockPos crop = new BlockPos(2, 1, 5);
+        helper.setBlock(crop.below(), Blocks.FARMLAND);
+        helper.setBlock(crop, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, MATURE_AGE));
+        final BlockPos young = new BlockPos(4, 1, 5);
+        helper.setBlock(young.below(), Blocks.FARMLAND);
+        helper.setBlock(young, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 1));
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        robot.setMode(EnumRobotMode.WORK);
+        helper.succeedWhen(
+                () -> {
+                    helper.assertBlockProperty(crop, CropBlock.AGE, 0);
+                    assertTrue(
+                            robot.getInventory().countItem(Items.WHEAT) >= 1,
+                            "The harvest lands in the pouch");
+                    helper.assertBlockProperty(young, CropBlock.AGE, 1);
+                });
+    }
+
+    public static void pressesButtonAfterDelivery(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        chest(
+                helper,
+                new BlockPos(1, 1, 1),
+                Blocks.COPPER_CHEST.weathering().unaffected(),
+                new ItemStack(Items.OAK_PLANKS, GROUP_COUNT));
+        chest(helper, new BlockPos(6, 1, 3), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
+        final BlockPos button = new BlockPos(6, 1, 4);
+        helper.setBlock(
+                button,
+                Blocks.STONE_BUTTON
+                        .defaultBlockState()
+                        .setValue(ButtonBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        robot.setMode(EnumRobotMode.WORK);
+        helper.succeedWhen(() -> helper.assertBlockProperty(button, ButtonBlock.POWERED, true));
+    }
+
+    public static void ignoresWorkOutsideWorkMode(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final ChestBlockEntity input =
+                chest(
+                        helper,
+                        new BlockPos(1, 1, 1),
+                        Blocks.COPPER_CHEST.weathering().unaffected(),
+                        new ItemStack(Items.OAK_PLANKS, GROUP_COUNT));
+        chest(helper, new BlockPos(6, 1, 3), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
+        ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        helper.runAfterDelay(
+                SORT_DEADLINE_TICKS / 2,
+                () -> {
+                    assertTrue(
+                            count(input, Items.OAK_PLANKS) == GROUP_COUNT,
+                            "A companion in Follow mode leaves the chests alone");
+                    helper.succeed();
+                });
+    }
+
+    // ---- survivability ---------------------------------------------------------------------------------------
+
+    public static void deathDropsDamagedCore(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        robot.setCustomName(Component.literal("Bolt"));
+        robot.setMode(EnumRobotMode.WORK);
+        robot.getInventory().addItem(new ItemStack(Items.IRON_INGOT, 3));
+        robot.kill(helper.getLevel());
+        final List<ItemEntity> drops =
+                helper.getLevel()
+                        .getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(1.0));
+        final ItemStack core =
+                drops.stream()
+                        .map(ItemEntity::getItem)
+                        .filter(stack -> stack.is(ModItems.DAMAGED_ROBOT_CORE))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("No Damaged Robot Core dropped"));
+        assertTrue(
+                "Bolt".equals(core.get(DataComponents.CUSTOM_NAME).getString()),
+                "The damaged core keeps the name");
+        assertTrue(
+                core.get(ModComponents.ROBOT_MODE) == EnumRobotMode.WORK,
+                "The damaged core keeps the mode");
+        assertTrue(
+                drops.stream().anyMatch(drop -> drop.getItem().is(Items.IRON_INGOT)),
+                "The pouch spills");
+        helper.succeed();
+    }
+
+    public static void voidKillGivesCoreToOwner(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        robot.hurtServer(
+                helper.getLevel(),
+                helper.getLevel().damageSources().fellOutOfWorld(),
+                Float.MAX_VALUE);
+        assertTrue(
+                owner.getInventory().contains(new ItemStack(ModItems.DAMAGED_ROBOT_CORE)),
+                "A companion lost to the void is returned to its owner's inventory");
+        helper.succeed();
+    }
+
+    public static void repairsDamagedCore(final GameTestHelper helper) {
+        final ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        final ItemStack damaged = new ItemStack(ModItems.DAMAGED_ROBOT_CORE);
+        damaged.set(DataComponents.CUSTOM_NAME, Component.literal("Bolt"));
+        damaged.set(ModComponents.ROBOT_MODE, EnumRobotMode.STAY);
+
+        for (final Item ingot : new Item[] {Items.IRON_INGOT, Items.COPPER_INGOT}) {
+            final CraftingInput input =
+                    CraftingInput.of(
+                            2,
+                            2,
+                            List.of(damaged.copy(), new ItemStack(ingot), new ItemStack(ingot), ItemStack.EMPTY));
+            final ItemStack crafted =
+                    helper.getLevel()
+                            .getServer()
+                            .getRecipeManager()
+                            .getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+                            .orElseThrow(() -> new AssertionError("No repair recipe for " + ingot))
+                            .value()
+                            .assemble(input);
+            assertTrue(crafted.is(ModItems.ROBOT_CORE), "The grid repairs to a Robot Core");
+            assertTrue(
+                    "Bolt".equals(crafted.get(DataComponents.CUSTOM_NAME).getString())
+                            && crafted.get(ModComponents.ROBOT_MODE) == EnumRobotMode.STAY,
+                    "The grid repair keeps name and mode");
+        }
+
+        final AnvilMenu anvil = new AnvilMenu(0, player.getInventory(), ContainerLevelAccess.NULL);
+        anvil.getSlot(0).set(damaged.copy());
+        anvil.getSlot(1).set(new ItemStack(Items.IRON_INGOT, 2));
+        final ItemStack result = anvil.getSlot(2).getItem();
+        assertTrue(result.is(ModItems.ROBOT_CORE), "The anvil repairs to a Robot Core");
+        assertTrue(
+                "Bolt".equals(result.get(DataComponents.CUSTOM_NAME).getString())
+                        && result.get(ModComponents.ROBOT_MODE) == EnumRobotMode.STAY,
+                "The anvil repair keeps name and mode");
+        anvil.getSlot(1).set(new ItemStack(Items.IRON_INGOT, 1));
+        assertTrue(anvil.getSlot(2).getItem().isEmpty(), "One ingot is not enough");
+        helper.succeed();
+    }
+
+    // ---- emotions --------------------------------------------------------------------------------------------
+
+    public static void emotionTransitions(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        helper.startSequence()
+                .thenExecuteAfter(
+                        2,
+                        () ->
+                                assertTrue(
+                                        robot.getEmotion() == EnumRobotEmotion.IDLE_BLINK,
+                                        "Neutral face when nothing happens"))
+                .thenExecute(() -> robot.setHealth(LOW_HEALTH))
+                .thenExecuteAfter(
+                        2,
+                        () ->
+                                assertTrue(
+                                        robot.getEmotion() == EnumRobotEmotion.WORRIED_LOW_HP,
+                                        "Worried at low health"))
+                .thenExecute(
+                        () -> {
+                            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND));
+                            robot.mobInteract(owner, InteractionHand.MAIN_HAND);
+                        })
+                .thenExecuteAfter(
+                        2,
+                        () ->
+                                assertTrue(
+                                        robot.getEmotion() == EnumRobotEmotion.EATING_ORE,
+                                        "Absorbing ore shows the eating face"))
+                .thenExecuteAfter(
+                        30,
+                        () ->
+                                assertTrue(
+                                        robot.getEmotion() == EnumRobotEmotion.HAPPY,
+                                        "Happy after the meal"))
+                .thenExecuteAfter(
+                        60,
+                        () ->
+                                assertTrue(
+                                        robot.getEmotion() == EnumRobotEmotion.IDLE_BLINK,
+                                        "Back to neutral"))
+                .thenExecute(
+                        () -> {
+                            final Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(6, 1, 6));
+                            zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+                            robot.setTarget(zombie);
+                        })
+                .thenExecuteAfter(
+                        2,
+                        () ->
+                                assertTrue(
+                                        robot.getEmotion() == EnumRobotEmotion.COMBAT_ALERT,
+                                        "Alert while it has a target"))
+                .thenExecute(
+                        () -> {
+                            robot.setTarget(null);
+                            robot.setMode(EnumRobotMode.WORK);
+                            robot.markWorking();
+                        })
+                .thenExecuteAfter(
+                        1,
+                        () ->
+                                assertTrue(
+                                        robot.getEmotion() == EnumRobotEmotion.FOCUSED_WORKING,
+                                        "Focused while working"))
+                .thenExecute(() -> helper.killAllEntities())
+                .thenSucceed();
+    }
+
+    public static void staysAndSleeps(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        owner.teleportTo(owner.getX() + 40, owner.getY(), owner.getZ());
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        robot.setMode(EnumRobotMode.STAY);
+        helper.runAfterDelay(
+                SLEEP_WAIT_TICKS,
+                () -> {
+                    assertTrue(robot.isRobotSleeping(), "A companion left in Stay powers down");
+                    assertTrue(
+                            robot.getEmotion() == EnumRobotEmotion.SLEEPY,
+                            "Sleeping shows the sleepy face");
+                    helper.succeed();
+                });
+    }
+
+    // ---- balance against the vanilla Copper Golem ------------------------------------------------------------
+
+    public static void outpacesCopperGolem(final GameTestHelper helper) {
+        final double golemSpeed =
+                CopperGolem.createAttributes().build().getBaseValue(Attributes.MOVEMENT_SPEED);
+        final double robotSpeed =
+                RobotEntity.createAttributes().build().getBaseValue(Attributes.MOVEMENT_SPEED);
+        assertTrue(robotSpeed > golemSpeed, "Faster than a Copper Golem");
+        assertTrue(
+                WorkContext.CONTAINER_INTERACT_TICKS
+                        < TransportItemsBetweenContainers.TARGET_INTERACTION_TIME,
+                "Visits chests faster than a Copper Golem");
+        assertTrue(
+                RobotEntity.POUCH_SIZE * STACK > 2 * STACK,
+                "Carries more than a Copper Golem's single stack");
         helper.succeed();
     }
 }

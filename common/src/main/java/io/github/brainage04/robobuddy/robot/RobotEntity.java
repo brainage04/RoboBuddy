@@ -29,6 +29,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.ContainerUser;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -61,8 +62,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A tamed robot that follows its owner like a wolf and, in {@link RobotMode#WORK}, sorts chests,
- * collects items and tends crops around the spot where it was put to work.
+ * A tamed robot that follows its owner like a wolf and, in {@link EnumRobotMode#WORK}, sorts
+ * chests, collects items and tends crops around the spot where it was put to work.
  */
 public final class RobotEntity extends TamableAnimal implements ContainerUser, InventoryCarrier {
     public static final int POUCH_SIZE = 9;
@@ -72,6 +73,32 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     public static final double MOVEMENT_SPEED = 0.34;
     public static final int EVENT_ABSORB_PARTICLES = 126;
 
+    private static final int PRIORITY_SURVIVE = 1;
+    private static final int PRIORITY_SIT = 2;
+    private static final int PRIORITY_AVOID_CREEPER = 3;
+    private static final int PRIORITY_MELEE = 4;
+    private static final int PRIORITY_WORK = 5;
+    private static final int PRIORITY_FOLLOW = 6;
+    private static final int PRIORITY_HOME = 7;
+    private static final int PRIORITY_STROLL = 8;
+    private static final int PRIORITY_LOOK = 9;
+    private static final int TARGET_PRIORITY_GUARD = 4;
+    private static final int TARGET_PRIORITY_HURT_BY = 3;
+    private static final double PANIC_SPEED = 1.5;
+    private static final double CREEPER_AVOID_SPRINT_SPEED = 1.2;
+    private static final float EAT_VOLUME = 0.6F;
+    private static final float EAT_PITCH = 1.4F;
+    private static final float STEP_VOLUME = 0.6F;
+    private static final double SLEEP_Z_SPREAD_XZ = 0.15;
+    private static final double SLEEP_Z_SPREAD_Y = 0.1;
+    private static final double SMOKE_HEIGHT_FRACTION = 0.7;
+    private static final double SMOKE_SPREAD = 0.15;
+    private static final double SMOKE_SPEED = 0.01;
+    private static final double SPARK_HEIGHT_FRACTION = 0.6;
+    private static final double SPARK_SPREAD = 0.2;
+    private static final double SPARK_SPEED = 0.1;
+    private static final double ABSORB_PARTICLE_SPREAD = 0.6;
+    private static final double ABSORB_PARTICLE_RISE = 0.05;
     private static final double ATTACK_DAMAGE = 5.0;
     private static final double ARMOR = 4.0;
     private static final double KNOCKBACK_RESISTANCE = 0.3;
@@ -114,7 +141,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
             SynchedEntityData.defineId(RobotEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final SimpleContainer pouch = new SimpleContainer(POUCH_SIZE);
-    private final Map<RobotAction, AnimationState> animations = new EnumMap<>(RobotAction.class);
+    private final Map<EnumRobotAction, AnimationState> animations =
+            new EnumMap<>(EnumRobotAction.class);
     private @Nullable BlockPos homePos;
     private @Nullable BlockPos openedContainerPos;
     private int lastWorkTick = -WORK_FACE_LINGER_TICKS;
@@ -131,7 +159,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         this.getNavigation().setCanOpenDoors(true);
         this.setPersistenceRequired();
         this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
-        for (final RobotAction action : RobotAction.values()) {
+        for (final EnumRobotAction action : EnumRobotAction.values()) {
             this.animations.put(action, new AnimationState());
         }
     }
@@ -149,48 +177,54 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(1, new FloatGoal(this));
+        this.goalSelector.addGoal(PRIORITY_SURVIVE, new FloatGoal(this));
         this.goalSelector.addGoal(
-                1,
+                PRIORITY_SURVIVE,
                 new TamableAnimal.TamableAnimalPanicGoal(
-                        1.5, DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES));
-        this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
+                        PANIC_SPEED, DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES));
+        this.goalSelector.addGoal(PRIORITY_SIT, new SitWhenOrderedToGoal(this));
         this.goalSelector.addGoal(
-                3,
+                PRIORITY_AVOID_CREEPER,
                 new AvoidEntityGoal<>(
-                        this, Creeper.class, (float) CREEPER_AVOID_DISTANCE, 1.0, 1.2));
-        this.goalSelector.addGoal(4, new MeleeAttackGoal(this, MELEE_SPEED, true));
-        this.goalSelector.addGoal(5, new RobotWorkGoal(this));
+                        this,
+                        Creeper.class,
+                        (float) CREEPER_AVOID_DISTANCE,
+                        1.0,
+                        CREEPER_AVOID_SPRINT_SPEED));
+        this.goalSelector.addGoal(PRIORITY_MELEE, new MeleeAttackGoal(this, MELEE_SPEED, true));
+        this.goalSelector.addGoal(PRIORITY_WORK, new RobotWorkGoal(this));
         this.goalSelector.addGoal(
-                6,
+                PRIORITY_FOLLOW,
                 new RobotFollowGoal(this, FOLLOW_SPEED, SIT_DISTANCE_START, FOLLOW_STOP_DISTANCE));
-        this.goalSelector.addGoal(7, new RobotHomeGoal(this, STROLL_SPEED));
-        this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, STROLL_SPEED));
-        this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, LOOK_DISTANCE));
-        this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(PRIORITY_HOME, new RobotHomeGoal(this, STROLL_SPEED));
+        this.goalSelector.addGoal(
+                PRIORITY_STROLL, new WaterAvoidingRandomStrollGoal(this, STROLL_SPEED));
+        this.goalSelector.addGoal(
+                PRIORITY_LOOK, new LookAtPlayerGoal(this, Player.class, LOOK_DISTANCE));
+        this.goalSelector.addGoal(PRIORITY_LOOK, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
-        this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(4, new RobotGuardTargetGoal(this));
+        this.targetSelector.addGoal(TARGET_PRIORITY_HURT_BY, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(TARGET_PRIORITY_GUARD, new RobotGuardTargetGoal(this));
     }
 
     @Override
     protected void defineSynchedData(final SynchedEntityData.@NotNull Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(DATA_MODE, RobotMode.FOLLOW.ordinal());
-        builder.define(DATA_EMOTION, RobotEmotion.IDLE_BLINK.ordinal());
+        builder.define(DATA_MODE, EnumRobotMode.FOLLOW.ordinal());
+        builder.define(DATA_EMOTION, EnumRobotEmotion.IDLE_BLINK.ordinal());
         builder.define(DATA_SLEEPING, false);
     }
 
     // ---- state
     // -----------------------------------------------------------------------------------------------
 
-    public @NotNull RobotMode getMode() {
-        return RobotMode.byId(this.entityData.get(DATA_MODE));
+    public @NotNull EnumRobotMode getMode() {
+        return EnumRobotMode.byId(this.entityData.get(DATA_MODE));
     }
 
-    public @NotNull RobotEmotion getEmotion() {
-        return RobotEmotion.byId(this.entityData.get(DATA_EMOTION));
+    public @NotNull EnumRobotEmotion getEmotion() {
+        return EnumRobotEmotion.byId(this.entityData.get(DATA_EMOTION));
     }
 
     public boolean isRobotSleeping() {
@@ -198,7 +232,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     }
 
     public boolean isWorking() {
-        return this.getMode() == RobotMode.WORK;
+        return this.getMode() == EnumRobotMode.WORK;
     }
 
     public @Nullable BlockPos getHomePos() {
@@ -215,16 +249,16 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     }
 
     /** Switches mode, putting the companion to work at its current position when it enters WORK. */
-    public void setMode(final @NotNull RobotMode mode) {
+    public void setMode(final @NotNull EnumRobotMode mode) {
         this.applyMode(mode);
-        if (mode == RobotMode.WORK) {
+        if (mode == EnumRobotMode.WORK) {
             this.homePos = this.blockPosition();
         }
     }
 
-    private void applyMode(final RobotMode mode) {
+    private void applyMode(final EnumRobotMode mode) {
         this.entityData.set(DATA_MODE, mode.ordinal());
-        final boolean stay = mode == RobotMode.STAY;
+        final boolean stay = mode == EnumRobotMode.STAY;
         this.setOrderedToSit(stay);
         this.setInSittingPose(stay);
         this.stayTicks = 0;
@@ -234,17 +268,17 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         }
     }
 
-    public @NotNull AnimationState animation(final @NotNull RobotAction action) {
+    public @NotNull AnimationState animation(final @NotNull EnumRobotAction action) {
         return this.animations.get(action);
     }
 
-    public void triggerAction(final @NotNull RobotAction action) {
+    public void triggerAction(final @NotNull EnumRobotAction action) {
         this.level().broadcastEntityEvent(this, action.eventId());
     }
 
     public void onAssembled() {
         this.happyTicks = HAPPY_TICKS;
-        this.triggerAction(RobotAction.WAVE);
+        this.triggerAction(EnumRobotAction.WAVE);
     }
 
     @Override
@@ -264,7 +298,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                 if (!this.level().isClientSide()) {
                     this.tame(player);
                     this.cheer();
-                    this.level().broadcastEntityEvent(this, (byte) 7);
+                    this.level().broadcastEntityEvent(this, EntityEvent.TAMING_SUCCEEDED);
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -303,17 +337,17 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         this.eatTicks = EAT_TICKS;
         this.happyTicks = HAPPY_TICKS;
         this.stayTicks = 0;
-        this.triggerAction(RobotAction.ABSORB);
+        this.triggerAction(EnumRobotAction.ABSORB);
         this.level().broadcastEntityEvent(this, (byte) EVENT_ABSORB_PARTICLES);
         this.playSound(
                 SoundEvents.AMETHYST_BLOCK_CHIME,
                 1.0F,
                 CHIME_BASE_PITCH + this.random.nextFloat() * HEAL_PITCH_VARIATION);
-        this.playSound(SoundEvents.GENERIC_EAT.value(), 0.6F, 1.4F);
+        this.playSound(SoundEvents.GENERIC_EAT.value(), EAT_VOLUME, EAT_PITCH);
     }
 
     private void cycleMode(final Player player) {
-        final RobotMode next = this.getMode().next();
+        final EnumRobotMode next = this.getMode().next();
         this.setMode(next);
         this.cheer();
         final float pitch =
@@ -330,7 +364,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
 
     private void cheer() {
         this.happyTicks = HAPPY_TICKS;
-        this.triggerAction(RobotAction.WAVE);
+        this.triggerAction(EnumRobotAction.WAVE);
     }
 
     @Override
@@ -389,7 +423,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
             this.curiousTicks = CURIOUS_TICKS;
         }
         this.lowHealthEffects(level);
-        final RobotEmotion emotion = this.computeEmotion();
+        final EnumRobotEmotion emotion = this.computeEmotion();
         if (emotion != this.getEmotion()) {
             this.entityData.set(DATA_EMOTION, emotion.ordinal());
         }
@@ -414,7 +448,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     }
 
     private void updateSleep(final ServerLevel level) {
-        final boolean stay = this.getMode() == RobotMode.STAY;
+        final boolean stay = this.getMode() == EnumRobotMode.STAY;
         this.stayTicks = stay ? this.stayTicks + 1 : 0;
         final LivingEntity owner = this.getOwner();
         final boolean ownerClose = owner != null && this.distanceToSqr(owner) < WAKE_DISTANCE_SQR;
@@ -430,9 +464,9 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                     this.getY() + this.getBbHeight(),
                     this.getZ(),
                     1,
-                    0.15,
-                    0.1,
-                    0.15,
+                    SLEEP_Z_SPREAD_XZ,
+                    SLEEP_Z_SPREAD_Y,
+                    SLEEP_Z_SPREAD_XZ,
                     0.0);
         }
     }
@@ -458,52 +492,52 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         level.sendParticles(
                 ParticleTypes.SMOKE,
                 this.getX(),
-                this.getY() + this.getBbHeight() * 0.7,
+                this.getY() + this.getBbHeight() * SMOKE_HEIGHT_FRACTION,
                 this.getZ(),
                 PARTICLE_COUNT_SMALL,
-                0.15,
-                0.15,
-                0.15,
-                0.01);
+                SMOKE_SPREAD,
+                SMOKE_SPREAD,
+                SMOKE_SPREAD,
+                SMOKE_SPEED);
         level.sendParticles(
                 ParticleTypes.ELECTRIC_SPARK,
                 this.getX(),
-                this.getY() + this.getBbHeight() * 0.6,
+                this.getY() + this.getBbHeight() * SPARK_HEIGHT_FRACTION,
                 this.getZ(),
                 PARTICLE_COUNT_SMALL,
-                0.2,
-                0.2,
-                0.2,
-                0.1);
+                SPARK_SPREAD,
+                SPARK_SPREAD,
+                SPARK_SPREAD,
+                SPARK_SPEED);
     }
 
     public boolean isLowHealth() {
         return this.getHealth() <= this.getMaxHealth() * LOW_HEALTH_FRACTION;
     }
 
-    private @NotNull RobotEmotion computeEmotion() {
+    private @NotNull EnumRobotEmotion computeEmotion() {
         if (this.eatTicks > 0) {
-            return RobotEmotion.EATING_ORE;
+            return EnumRobotEmotion.EATING_ORE;
         }
         if (this.getTarget() != null && this.getTarget().isAlive()) {
-            return RobotEmotion.COMBAT_ALERT;
+            return EnumRobotEmotion.COMBAT_ALERT;
         }
         if (this.isLowHealth()) {
-            return RobotEmotion.WORRIED_LOW_HP;
+            return EnumRobotEmotion.WORRIED_LOW_HP;
         }
         if (this.isRobotSleeping()) {
-            return RobotEmotion.SLEEPY;
+            return EnumRobotEmotion.SLEEPY;
         }
         if (this.happyTicks > 0) {
-            return RobotEmotion.HAPPY;
+            return EnumRobotEmotion.HAPPY;
         }
         if (this.recentlyWorked()) {
-            return RobotEmotion.FOCUSED_WORKING;
+            return EnumRobotEmotion.FOCUSED_WORKING;
         }
         if (this.curiousTicks > 0) {
-            return RobotEmotion.CURIOUS;
+            return EnumRobotEmotion.CURIOUS;
         }
-        return RobotEmotion.IDLE_BLINK;
+        return EnumRobotEmotion.IDLE_BLINK;
     }
 
     @Override
@@ -514,8 +548,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         if (this.isInvulnerableTo(level, source)) {
             return false;
         }
-        if (this.getMode() == RobotMode.STAY) {
-            this.setMode(RobotMode.FOLLOW);
+        if (this.getMode() == EnumRobotMode.STAY) {
+            this.setMode(EnumRobotMode.FOLLOW);
         }
         return super.hurtServer(level, source, damage);
     }
@@ -525,7 +559,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
 
     @Override
     public void handleEntityEvent(final byte id) {
-        final RobotAction action = RobotAction.byEvent(id);
+        final EnumRobotAction action = EnumRobotAction.byEvent(id);
         if (action != null) {
             this.animations.get(action).start(this.tickCount);
         } else if (id == EVENT_ABSORB_PARTICLES) {
@@ -535,11 +569,11 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                                 this.random.nextBoolean()
                                         ? ParticleTypes.HEART
                                         : ParticleTypes.HAPPY_VILLAGER,
-                                this.getRandomX(0.6),
+                                this.getRandomX(ABSORB_PARTICLE_SPREAD),
                                 this.getRandomY(),
-                                this.getRandomZ(0.6),
+                                this.getRandomZ(ABSORB_PARTICLE_SPREAD),
                                 0.0,
-                                0.05,
+                                ABSORB_PARTICLE_RISE,
                                 0.0);
             }
         } else {
@@ -561,7 +595,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     @Override
     protected void readAdditionalSaveData(final @NotNull ValueInput input) {
         super.readAdditionalSaveData(input);
-        this.applyMode(RobotMode.byId(input.getIntOr("Mode", RobotMode.FOLLOW.ordinal())));
+        this.applyMode(EnumRobotMode.byId(input.getIntOr("Mode", EnumRobotMode.FOLLOW.ordinal())));
         this.homePos = input.read("Home", BlockPos.CODEC).orElse(null);
         this.readInventoryFromTag(input);
     }
@@ -611,7 +645,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
 
     @Override
     protected void playStepSound(final @NotNull BlockPos pos, final @NotNull BlockState state) {
-        this.playSound(SoundEvents.COPPER_GOLEM_STEP, 0.6F, 1.0F);
+        this.playSound(SoundEvents.COPPER_GOLEM_STEP, STEP_VOLUME, 1.0F);
     }
 
     // ---- container user

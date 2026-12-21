@@ -1,6 +1,6 @@
 package io.github.brainage04.robobuddy.robot.work;
 
-import io.github.brainage04.robobuddy.robot.RobotAction;
+import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
@@ -100,8 +100,8 @@ public final class DeliverTask extends ContainerTask {
     }
 
     @Override
-    protected RobotAction action() {
-        return RobotAction.DEPOSIT;
+    protected EnumRobotAction action() {
+        return EnumRobotAction.DEPOSIT;
     }
 
     @Override

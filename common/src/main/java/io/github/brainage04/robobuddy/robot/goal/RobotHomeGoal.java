@@ -4,6 +4,7 @@ import io.github.brainage04.robobuddy.robot.RobotEntity;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /** Walks a companion in WORK mode back to the spot it was put to work at. */
@@ -44,9 +45,8 @@ public final class RobotHomeGoal extends Goal {
     public void start() {
         final BlockPos home = this.target();
         if (home != null) {
-            this.robot
-                    .getNavigation()
-                    .moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, this.speedModifier);
+            final Vec3 spot = Vec3.atBottomCenterOf(home);
+            this.robot.getNavigation().moveTo(spot.x, spot.y, spot.z, this.speedModifier);
         }
     }
 

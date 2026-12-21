@@ -6,11 +6,18 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** What every work task shares: the companion, its work area, and spots it gave up on. */
 public final class WorkContext {
+    /**
+     * Ticks one container visit takes. The vanilla Copper Golem takes {@code
+     * TransportItemsBetweenContainers.TARGET_INTERACTION_TIME} (60).
+     */
+    public static final int CONTAINER_INTERACT_TICKS = 14;
+
     public static final double WORK_SPEED = 1.2;
     public static final double REACH_SQR = 6.25;
     private static final int BLOCK_TICKS = 200;
@@ -49,14 +56,12 @@ public final class WorkContext {
     }
 
     public boolean moveNear(final @NotNull BlockPos pos) {
-        return this.robot
-                .getNavigation()
-                .moveTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 1, WORK_SPEED);
+        final Vec3 center = Vec3.atCenterOf(pos);
+        return this.robot.getNavigation().moveTo(center.x, center.y, center.z, 1, WORK_SPEED);
     }
 
     public boolean isNear(final @NotNull BlockPos pos) {
-        return pos.distToCenterSqr(this.robot.getX(), this.robot.getY() + 0.5, this.robot.getZ())
-                <= REACH_SQR;
+        return pos.distToCenterSqr(this.robot.position()) <= REACH_SQR;
     }
 
     public void requestPress(final @NotNull BlockPos pos) {

@@ -1,6 +1,6 @@
 package io.github.brainage04.robobuddy.robot.work;
 
-import io.github.brainage04.robobuddy.robot.RobotAction;
+import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import java.util.List;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -78,8 +78,8 @@ public final class FetchTask extends ContainerTask {
     }
 
     @Override
-    protected RobotAction action() {
-        return RobotAction.REACH_CHEST;
+    protected EnumRobotAction action() {
+        return EnumRobotAction.REACH_CHEST;
     }
 
     @Override

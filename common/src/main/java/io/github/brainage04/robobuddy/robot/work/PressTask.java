@@ -1,6 +1,6 @@
 package io.github.brainage04.robobuddy.robot.work;
 
-import io.github.brainage04.robobuddy.robot.RobotAction;
+import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.LeverBlock;
@@ -45,7 +45,7 @@ public final class PressTask extends WorkTask {
         }
         this.context.robot.getNavigation().stop();
         if (this.pressTicks == 0) {
-            this.context.robot.triggerAction(RobotAction.PRESS);
+            this.context.robot.triggerAction(EnumRobotAction.PRESS);
         }
         if (++this.pressTicks < PRESS_DELAY_TICKS) {
             return false;

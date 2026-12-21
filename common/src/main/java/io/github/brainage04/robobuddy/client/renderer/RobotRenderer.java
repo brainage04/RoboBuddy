@@ -3,7 +3,7 @@ package io.github.brainage04.robobuddy.client.renderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.brainage04.robobuddy.RoboBuddy;
 import io.github.brainage04.robobuddy.client.model.RobotModel;
-import io.github.brainage04.robobuddy.robot.RobotAction;
+import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -27,24 +27,24 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
     public RobotRenderer(final @NotNull EntityRendererProvider.Context context) {
         super(
                 context,
-                new RobotModel(context.bakeLayer(BODY_LAYER), RobotModel.Layer.BODY),
+                new RobotModel(context.bakeLayer(BODY_LAYER), RobotModel.EnumLayer.BODY),
                 SHADOW_RADIUS);
         this.addLayer(
                 new RobotGlowLayer(
                         this,
-                        new RobotModel(context.bakeLayer(FACE_LAYER), RobotModel.Layer.FACE),
+                        new RobotModel(context.bakeLayer(FACE_LAYER), RobotModel.EnumLayer.FACE),
                         GLOW_TEXTURE,
                         RobotGlow::faceColor));
         this.addLayer(
                 new RobotGlowLayer(
                         this,
-                        new RobotModel(context.bakeLayer(HEART_LAYER), RobotModel.Layer.HEART),
+                        new RobotModel(context.bakeLayer(HEART_LAYER), RobotModel.EnumLayer.HEART),
                         GLOW_TEXTURE,
                         RobotGlow::heartColor));
         this.addLayer(
                 new RobotGlowLayer(
                         this,
-                        new RobotModel(context.bakeLayer(BULB_LAYER), RobotModel.Layer.BULB),
+                        new RobotModel(context.bakeLayer(BULB_LAYER), RobotModel.EnumLayer.BULB),
                         GLOW_TEXTURE,
                         RobotGlow::bulbColor));
         this.addLayer(new ItemInHandLayer<>(this));
@@ -86,7 +86,7 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
         state.healthFraction = entity.getHealth() / entity.getMaxHealth();
         state.hurt = entity.hurtDuration > 0 ? (float) entity.hurtTime / entity.hurtDuration : 0.0F;
         state.idlePhase = entity.getId();
-        for (final RobotAction action : RobotAction.values()) {
+        for (final EnumRobotAction action : EnumRobotAction.values()) {
             state.actionSeconds[action.ordinal()] =
                     entity.animation(action).isStarted()
                             ? entity.animation(action).getTimeInMillis(state.ageInTicks)

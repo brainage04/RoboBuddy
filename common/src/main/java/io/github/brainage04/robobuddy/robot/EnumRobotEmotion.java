@@ -7,7 +7,7 @@ import org.jetbrains.annotations.NotNull;
  * The face the companion shows. {@link #texturePart()} names the face cell in {@code
  * robot_glow.png} and the face part of the client model.
  */
-public enum RobotEmotion {
+public enum EnumRobotEmotion {
     IDLE_BLINK,
     HAPPY,
     CURIOUS,
@@ -17,9 +17,9 @@ public enum RobotEmotion {
     SLEEPY,
     EATING_ORE;
 
-    private static final RobotEmotion[] VALUES = values();
+    private static final EnumRobotEmotion[] VALUES = values();
 
-    public static @NotNull RobotEmotion byId(final int id) {
+    public static @NotNull EnumRobotEmotion byId(final int id) {
         return VALUES[Math.floorMod(id, VALUES.length)];
     }
 

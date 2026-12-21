@@ -1,6 +1,6 @@
 package io.github.brainage04.robobuddy.robot.work;
 
-import io.github.brainage04.robobuddy.robot.RobotAction;
+import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.Container;
 import net.minecraft.world.phys.Vec3;
@@ -8,12 +8,11 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Walks to a container, opens it, moves items at the half-way mark and closes it. The whole visit
- * takes {@value #INTERACT_TICKS} ticks, where the vanilla Copper Golem takes 60
+ * takes {@value WorkContext#CONTAINER_INTERACT_TICKS} ticks, where the vanilla Copper Golem takes 60
  * (TransportItemsBetweenContainers.TARGET_INTERACTION_TIME).
  */
 abstract class ContainerTask extends WorkTask {
-    static final int INTERACT_TICKS = 14;
-    private static final int TRANSFER_TICK = INTERACT_TICKS / 2;
+    private static final int TRANSFER_TICK = WorkContext.CONTAINER_INTERACT_TICKS / 2;
     private static final int REPATH_TICKS = 10;
     private static final int MAX_WALK_TICKS = 400;
 
@@ -31,7 +30,7 @@ abstract class ContainerTask extends WorkTask {
     /** Moves items at the half-way mark. Returns whether anything moved. */
     protected abstract boolean transfer(ContainerTarget target);
 
-    protected abstract RobotAction action();
+    protected abstract EnumRobotAction action();
 
     protected abstract SoundEvent sound();
 
@@ -88,7 +87,7 @@ abstract class ContainerTask extends WorkTask {
             }
             this.finished(visiting, moved);
         }
-        if (this.interactTicks >= INTERACT_TICKS) {
+        if (this.interactTicks >= WorkContext.CONTAINER_INTERACT_TICKS) {
             this.close();
             return true;
         }

@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -48,7 +49,7 @@ public final class ContainerScanner {
                 final LevelChunk chunk = level.getChunk(chunkX, chunkZ);
                 for (final BlockEntity entity : chunk.getBlockEntities().values()) {
                     final BlockPos pos = entity.getBlockPos();
-                    if (box.contains(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)) {
+                    if (box.contains(Vec3.atCenterOf(pos))) {
                         final ContainerTarget target = target(level, entity);
                         if (target != null) {
                             found.add(target);

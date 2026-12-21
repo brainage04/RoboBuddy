@@ -2,8 +2,8 @@ package io.github.brainage04.robobuddy.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.brainage04.robobuddy.client.renderer.RobotRenderState;
-import io.github.brainage04.robobuddy.robot.RobotAction;
-import io.github.brainage04.robobuddy.robot.RobotEmotion;
+import io.github.brainage04.robobuddy.robot.EnumRobotAction;
+import io.github.brainage04.robobuddy.robot.EnumRobotEmotion;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -27,9 +27,9 @@ import org.jetbrains.annotations.NotNull;
  * teal ears and a glowing antenna bulb. All sizes are the v4/v5 sizes in texture pixels, shown at
  * {@link #MODEL_SCALE} in game. The texture layout is shared with {@code tools/generate_assets.py}.
  *
- * <p>One part tree serves four render passes ({@link Layer}), so every pass poses identically: the
- * body pass draws the chassis, and the glow passes draw the face screen, the chest heart and the
- * antenna bulb from the emissive texture.
+ * <p>One part tree serves four render passes ({@link EnumLayer}), so every pass poses identically:
+ * the body pass draws the chassis, and the glow passes draw the face screen, the chest heart and
+ * the antenna bulb from the emissive texture.
  */
 public final class RobotModel extends EntityModel<RobotRenderState>
         implements ArmedModel<RobotRenderState>, HeadedModel {
@@ -37,65 +37,188 @@ public final class RobotModel extends EntityModel<RobotRenderState>
     public static final float MODEL_SCALE = 0.75F;
 
     /** Which cubes a model instance draws. */
-    public enum Layer {
+    public enum EnumLayer {
         BODY,
         FACE,
         HEART,
         BULB
     }
 
-    private static final float DEG = (float) (Math.PI / 180.0);
-    private static final float QUARTER_TURN = (float) (Math.PI / 2.0);
-    private static final float QUAD_OFFSET = 0.06F;
+    private record BoxSpec(float x, float y, float z, float width, float height, float depth) {}
+
+    private record Uv(int u, int v) {}
+
+    /** Additive offsets an emotion puts on the standing pose. */
+    private record Pose(
+            float bodyPitch, float headPitch, float headRoll, float armSpread, float legStride) {}
+
+    /** A span of the idle cycle in ticks. */
+    private record Window(float start, float end) {
+        boolean contains(final float phase) {
+            return phase >= this.start && phase < this.end;
+        }
+
+        float progress(final float phase) {
+            return (phase - this.start) / (this.end - this.start);
+        }
+    }
+
+    // ---- geometry (texture pixels)
+    // ---------------------------------------------------------------------------
+
+    private static final BoxSpec TORSO_BOX = new BoxSpec(-4.5F, -10.0F, -2.5F, 9.0F, 10.0F, 5.0F);
+    private static final BoxSpec HEAD_BOX = new BoxSpec(-5.5F, -8.0F, -4.0F, 11.0F, 8.0F, 8.0F);
+    private static final BoxSpec EAR_BOX = new BoxSpec(-1.0F, -2.0F, -2.0F, 2.0F, 4.0F, 4.0F);
+    private static final BoxSpec ARM_BOX = new BoxSpec(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F);
+    private static final BoxSpec LEG_BOX = new BoxSpec(-1.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F);
+    private static final BoxSpec STALK_BOX = new BoxSpec(-0.5F, -3.0F, -0.5F, 1.0F, 3.0F, 1.0F);
+    private static final BoxSpec BULB_BOX = new BoxSpec(-2.0F, -4.0F, -2.0F, 4.0F, 4.0F, 4.0F);
+    private static final BoxSpec HEART_QUAD = new BoxSpec(-3.5F, -8.0F, -2.56F, 7.0F, 6.0F, 0.0F);
+    private static final BoxSpec FACE_QUAD = new BoxSpec(-4.5F, -7.0F, -4.06F, 9.0F, 6.0F, 0.0F);
     private static final float BULB_GLOW_GROW = 0.03F;
-    private static final float FACE_CELL_WIDTH = 9.0F;
-    private static final float FACE_CELL_HEIGHT = 6.0F;
 
     // texture layout (texOffs), see tools/generate_assets.py
-    private static final int[] TORSO_UV = {0, 0};
-    private static final int[] HEAD_UV = {0, 16};
-    private static final int[] ARM_UV = {0, 33};
-    private static final int[] LEG_UV = {13, 33};
-    private static final int[] EAR_UV = {26, 33};
-    private static final int[] STALK_UV = {39, 33};
-    private static final int[] BULB_UV = {0, 45};
-    private static final int[] HEART_UV = {0, 0};
-    private static final int[] HEART_LOW_UV = {8, 0};
+    private static final Uv TORSO_UV = new Uv(0, 0);
+    private static final Uv HEAD_UV = new Uv(0, 16);
+    private static final Uv ARM_UV = new Uv(0, 33);
+    private static final Uv LEG_UV = new Uv(13, 33);
+    private static final Uv EAR_UV = new Uv(26, 33);
+    private static final Uv STALK_UV = new Uv(39, 33);
+    private static final Uv BULB_UV = new Uv(0, 45);
+    private static final Uv HEART_UV = new Uv(0, 0);
+    private static final Uv HEART_LOW_UV = new Uv(8, 0);
+    private static final Map<String, Uv> FACE_CELLS =
+            Map.ofEntries(
+                    Map.entry("happy", new Uv(0, 8)),
+                    Map.entry("curious", new Uv(10, 8)),
+                    Map.entry("focused_working", new Uv(20, 8)),
+                    Map.entry("combat_alert", new Uv(30, 8)),
+                    Map.entry("worried_low_hp", new Uv(40, 8)),
+                    Map.entry("sleepy", new Uv(0, 15)),
+                    Map.entry("eating_ore", new Uv(10, 15)),
+                    Map.entry("idle", new Uv(20, 15)),
+                    Map.entry("idle_blink", new Uv(30, 15)));
 
-    private static final float LEG_HIP_Y = -6.0F;
-    private static final float LEG_X = 2.5F;
-    private static final float TORSO_TOP_Y = -10.0F;
-    private static final float SHOULDER_Y = -9.0F;
-    private static final float SHOULDER_X = 6.0F;
-    private static final float HEAD_TOP_Y = -8.0F;
-    private static final float EAR_X = 6.5F;
-    private static final float EAR_Y = -4.0F;
-    private static final float STALK_LENGTH = 3.0F;
-    private static final float ARM_REST_SWAY = 0.05F;
+    // joints
+    private static final PartPose RIG_POSE = PartPose.offset(0.0F, 24.0F, 0.0F);
+    private static final PartPose RIGHT_LEG_POSE = PartPose.offset(-2.5F, -6.0F, 0.0F);
+    private static final PartPose LEFT_LEG_POSE = PartPose.offset(2.5F, -6.0F, 0.0F);
+    private static final PartPose BODY_POSE = PartPose.offset(0.0F, -6.0F, 0.0F);
+    private static final PartPose HEAD_POSE = PartPose.offset(0.0F, -10.0F, 0.0F);
+    private static final PartPose RIGHT_EAR_POSE = PartPose.offset(-6.5F, -4.0F, 0.0F);
+    private static final PartPose LEFT_EAR_POSE = PartPose.offset(6.5F, -4.0F, 0.0F);
+    private static final PartPose ANTENNA_POSE = PartPose.offset(0.0F, -8.0F, 0.0F);
+    private static final PartPose BULB_POSE = PartPose.offset(0.0F, -3.0F, 0.0F);
+    private static final PartPose RIGHT_ARM_POSE = PartPose.offset(-6.0F, -9.0F, 0.0F);
+    private static final PartPose LEFT_ARM_POSE = PartPose.offset(6.0F, -9.0F, 0.0F);
 
-    // animation tuning
+    // ---- animation tuning (radians and texture pixels)
+    // -------------------------------------------------------
+
+    private static final float DEG = (float) (Math.PI / 180.0);
+    private static final float QUARTER_TURN = (float) (Math.PI / 2.0);
+
     private static final float WALK_FREQUENCY = 0.6662F;
     private static final float LEG_SWING = 1.1F;
     private static final float ARM_SWING = 0.9F;
     private static final float WALK_BOB = 0.8F;
+    private static final float ARM_REST_ANGLE = 0.05F;
+    private static final Wave ARM_REST_SWAY = new Wave(0.07F, 0.03F);
+    private static final float ARM_REST_SWAY_PHASE = 1.0F;
     private static final float CARRY_ARM_PITCH = -1.3F;
     private static final float CARRY_ARM_SPREAD = 0.12F;
+    private static final Wave CARRY_BOB = new Wave(0.2F, 0.04F);
+
+    private static final Pose HAPPY_POSE = new Pose(0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
+    private static final Pose CURIOUS_POSE = new Pose(0.12F, 0.0F, 0.4F, 0.0F, 0.0F);
+    private static final Pose FOCUSED_POSE = new Pose(0.0F, 0.25F, 0.0F, 0.0F, 0.0F);
+    private static final Pose COMBAT_POSE = new Pose(0.2F, 0.1F, 0.0F, 0.0F, 0.25F);
+    private static final Pose WORRIED_POSE = new Pose(0.0F, 0.25F, 0.0F, 0.25F, 0.0F);
+    private static final Wave HAPPY_BOUNCE = new Wave(0.45F, 1.2F);
+    private static final Wave HAPPY_SWAY = new Wave(0.3F, 0.08F);
+    private static final Wave CURIOUS_GLANCE = new Wave(0.05F, 0.3F);
+    private static final float FOCUSED_ARM_PITCH = -0.5F;
+    private static final Wave FOCUSED_TYPING = new Wave(0.7F, 0.15F);
+    private static final float STILL_SPEED = 0.1F;
+    private static final float COMBAT_RIGHT_ARM_PITCH = -0.7F;
+    private static final float COMBAT_LEFT_ARM_PITCH = -0.6F;
+    private static final Wave COMBAT_GUARD = new Wave(0.5F, 0.06F);
+    private static final Wave WORRIED_SHIVER = new Wave(1.7F, 0.03F);
+
     private static final float IDLE_CYCLE_TICKS = 420.0F;
-    private static final float TILT_START = 20.0F;
-    private static final float TILT_END = 90.0F;
-    private static final float LOOK_START = 160.0F;
-    private static final float LOOK_END = 260.0F;
-    private static final float STRETCH_START = 320.0F;
-    private static final float STRETCH_END = 380.0F;
+    private static final int IDLE_PHASE_STRIDE = 53;
+    private static final float IDLE_MOVING_SPEED = 0.05F;
+    private static final Window TILT_WINDOW = new Window(20.0F, 90.0F);
+    private static final Window LOOK_WINDOW = new Window(160.0F, 260.0F);
+    private static final Window STRETCH_WINDOW = new Window(320.0F, 380.0F);
+    private static final float TILT_ROLL = 0.4F;
+    private static final float TILT_PITCH = 0.1F;
+    private static final float LOOK_SWEEP = 0.8F;
+    private static final float STRETCH_ARM_PITCH = -2.7F;
+    private static final float STRETCH_BODY_PITCH = -0.12F;
+    private static final float STRETCH_HEAD_PITCH = -0.2F;
+
     private static final float SITTING_DROP = 4.5F;
+    private static final float SITTING_LEG_YAW = 0.15F;
+    private static final float SITTING_ARM_PITCH = -0.9F;
+    private static final float SITTING_ARM_ROLL = 0.1F;
+    private static final float SITTING_BODY_PITCH = 0.1F;
+    private static final float SITTING_HEAD_PITCH = 0.15F;
+    private static final float SITTING_HEAD_LOOK = 0.5F;
+
     private static final float SLEEPING_LIFT = -4.0F;
     private static final float SLEEPING_SHIFT = 12.0F;
-    private static final float SLEEP_BREATH_AMPLITUDE = 0.35F;
-    private static final float SLEEP_BREATH_SPEED = 0.07F;
+    private static final Wave SLEEP_BREATH = new Wave(0.07F, 0.35F);
+    private static final float SLEEPING_LEFT_LEG_PITCH = 0.05F;
+    private static final float SLEEPING_ARM_ROLL = 0.15F;
+    private static final float SLEEPING_HEAD_YAW = 0.5F;
+    private static final float SLEEPING_HEAD_PITCH = 0.1F;
+    private static final float SLEEPING_ANTENNA_PITCH = 0.5F;
+
+    private static final Wave ANTENNA_NOD = new Wave(0.12F, 0.06F);
+    private static final Wave ANTENNA_ROLL = new Wave(0.09F, 0.07F);
+    private static final float ANTENNA_WALK_RATE = 1.3F;
+    private static final float ANTENNA_WALK_SWAY = 0.12F;
+    private static final Wave ANTENNA_HAPPY_WAGGLE = new Wave(0.8F, 0.2F);
+
+    private static final float REACH_ARM_PITCH = -1.5F;
+    private static final float DEPOSIT_ARM_PITCH = -1.2F;
+    private static final float DEPOSIT_TOSS = -0.4F;
+    private static final float REACH_BODY_PITCH = 0.25F;
+    private static final float REACH_HEAD_PITCH = 0.2F;
+    private static final float ABSORB_BOUNCE_CYCLES = 3.0F;
+    private static final float ABSORB_BOUNCE_HEIGHT = 2.0F;
+    private static final float ABSORB_ARM_PITCH = -0.9F;
+    private static final float ABSORB_HUG = 0.7F;
+    private static final float ABSORB_NOD_CYCLES = 6.0F;
+    private static final float ABSORB_NOD = 0.3F;
+    private static final float HARVEST_BEND = 0.7F;
+    private static final float HARVEST_HEAD_PITCH = -0.3F;
+    private static final float HARVEST_ARM_BASE = -0.5F;
+    private static final float HARVEST_ARM_SWIPE = -1.2F;
+    private static final float PRESS_ARM_PITCH = -1.55F;
+    private static final float PRESS_TURN = 0.2F;
+    private static final float WAVE_ARM_RAISE = 2.6F;
+    private static final Wave WAVE_ARM_WAGGLE = new Wave(0.9F, 0.35F);
+    private static final float WAVE_EASE_RATE = 5.0F;
+    private static final float WAVE_HOP_CYCLES = 3.0F;
+    private static final float WAVE_HOP_HEIGHT = 1.2F;
+
+    private static final float HURT_BODY_PITCH = -0.35F;
+    private static final float HURT_HEAD_PITCH = -0.3F;
+    private static final Wave HURT_SHAKE = new Wave(2.5F, 0.08F);
+    private static final float HURT_ARM_FLING = -0.5F;
+    private static final float ATTACK_BODY_PITCH = 0.5F;
+    private static final float ATTACK_RIGHT_ARM_PITCH = -2.0F;
+    private static final float ATTACK_LEFT_ARM_PITCH = -0.6F;
+    private static final float ATTACK_LUNGE = 2.0F;
+
     private static final int BLINK_PERIOD_TICKS = 80;
     private static final int BLINK_LENGTH_TICKS = 4;
     private static final int BLINK_PHASE_STRIDE = 17;
+    private static final float HAND_BACK_OFF = -2.0F / 16.0F;
 
+    private final EnumLayer layer;
     private final ModelPart rig;
     private final ModelPart body;
     private final ModelPart head;
@@ -107,9 +230,8 @@ public final class RobotModel extends EntityModel<RobotRenderState>
     private final ModelPart heart;
     private final ModelPart heartLow;
     private final Map<String, ModelPart> faces = new LinkedHashMap<>();
-    private final Layer layer;
 
-    public RobotModel(final @NotNull ModelPart root, final @NotNull Layer layer) {
+    public RobotModel(final @NotNull ModelPart root, final @NotNull EnumLayer layer) {
         super(root);
         this.layer = layer;
         this.rig = root.getChild("rig");
@@ -122,193 +244,109 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         this.leftArm = this.body.getChild("left_arm");
         this.heart = this.body.getChild("heart");
         this.heartLow = this.body.getChild("heart_low");
-        for (final RobotEmotion emotion : RobotEmotion.values()) {
-            for (final String name : facePartNames(emotion)) {
-                this.faces.put(name, this.head.getChild("face_" + name));
-            }
+        for (final String name : FACE_CELLS.keySet()) {
+            this.faces.put(name, this.head.getChild("face_" + name));
         }
     }
 
-    private static String[] facePartNames(final RobotEmotion emotion) {
-        return emotion == RobotEmotion.IDLE_BLINK
-                ? new String[] {"idle", "idle_blink"}
-                : new String[] {emotion.texturePart()};
-    }
-
-    private static final Map<String, int[]> FACE_CELLS =
-            Map.ofEntries(
-                    Map.entry("happy", new int[] {0, 8}),
-                    Map.entry("curious", new int[] {10, 8}),
-                    Map.entry("focused_working", new int[] {20, 8}),
-                    Map.entry("combat_alert", new int[] {30, 8}),
-                    Map.entry("worried_low_hp", new int[] {40, 8}),
-                    Map.entry("sleepy", new int[] {0, 15}),
-                    Map.entry("eating_ore", new int[] {10, 15}),
-                    Map.entry("idle", new int[] {20, 15}),
-                    Map.entry("idle_blink", new int[] {30, 15}));
-
     /** The face cells of {@code robot_glow.png} as {part name, {u, v}}. */
     public static @NotNull Map<String, int[]> faceCells() {
-        return FACE_CELLS;
+        final Map<String, int[]> cells = new LinkedHashMap<>();
+        FACE_CELLS.forEach((name, uv) -> cells.put(name, new int[] {uv.u, uv.v}));
+        return cells;
     }
 
-    public static @NotNull LayerDefinition createLayer(final @NotNull Layer layer) {
+    // ---- geometry
+    // --------------------------------------------------------------------------------------------
+
+    public static @NotNull LayerDefinition createLayer(final @NotNull EnumLayer layer) {
         final MeshDefinition mesh = new MeshDefinition();
         final PartDefinition rig =
-                mesh.getRoot()
-                        .addOrReplaceChild(
-                                "rig",
-                                CubeListBuilder.create(),
-                                PartPose.offset(0.0F, 24.0F, 0.0F));
+                mesh.getRoot().addOrReplaceChild("rig", CubeListBuilder.create(), RIG_POSE);
         buildRig(rig, layer);
         return LayerDefinition.create(mesh, TEXTURE_SIZE, TEXTURE_SIZE);
     }
 
-    private static void buildRig(final PartDefinition rig, final Layer layer) {
-        final boolean body = layer == Layer.BODY;
-        final CubeListBuilder leg =
-                body
-                        ? CubeListBuilder.create()
-                                .texOffs(LEG_UV[0], LEG_UV[1])
-                                .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F)
-                        : CubeListBuilder.create();
-        rig.addOrReplaceChild("right_leg", leg, PartPose.offset(-LEG_X, LEG_HIP_Y, 0.0F));
-        rig.addOrReplaceChild(
-                "left_leg",
-                body
-                        ? CubeListBuilder.create()
-                                .mirror()
-                                .texOffs(LEG_UV[0], LEG_UV[1])
-                                .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F)
-                        : CubeListBuilder.create(),
-                PartPose.offset(LEG_X, LEG_HIP_Y, 0.0F));
+    private static CubeListBuilder box(
+            final boolean draw, final Uv uv, final BoxSpec box, final boolean mirror) {
+        if (!draw) {
+            return CubeListBuilder.create();
+        }
+        return CubeListBuilder.create()
+                .mirror(mirror)
+                .texOffs(uv.u, uv.v)
+                .addBox(box.x, box.y, box.z, box.width, box.height, box.depth);
+    }
+
+    private static CubeListBuilder frontQuad(final boolean draw, final Uv uv, final BoxSpec quad) {
+        if (!draw) {
+            return CubeListBuilder.create();
+        }
+        return CubeListBuilder.create()
+                .texOffs(uv.u, uv.v)
+                .addBox(
+                        quad.x,
+                        quad.y,
+                        quad.z,
+                        quad.width,
+                        quad.height,
+                        quad.depth,
+                        Set.of(Direction.NORTH));
+    }
+
+    private static void buildRig(final PartDefinition rig, final EnumLayer layer) {
+        final boolean chassis = layer == EnumLayer.BODY;
+        rig.addOrReplaceChild("right_leg", box(chassis, LEG_UV, LEG_BOX, false), RIGHT_LEG_POSE);
+        rig.addOrReplaceChild("left_leg", box(chassis, LEG_UV, LEG_BOX, true), LEFT_LEG_POSE);
 
         final PartDefinition torso =
-                rig.addOrReplaceChild(
-                        "body",
-                        body
-                                ? CubeListBuilder.create()
-                                        .texOffs(TORSO_UV[0], TORSO_UV[1])
-                                        .addBox(-4.5F, -10.0F, -2.5F, 9.0F, 10.0F, 5.0F)
-                                : CubeListBuilder.create(),
-                        PartPose.offset(0.0F, LEG_HIP_Y, 0.0F));
-        final Set<Direction> front = Set.of(Direction.NORTH);
+                rig.addOrReplaceChild("body", box(chassis, TORSO_UV, TORSO_BOX, false), BODY_POSE);
         torso.addOrReplaceChild(
-                "heart",
-                layer == Layer.HEART
-                        ? CubeListBuilder.create()
-                                .texOffs(HEART_UV[0], HEART_UV[1])
-                                .addBox(-3.5F, -8.0F, -2.5F - QUAD_OFFSET, 7.0F, 6.0F, 0.0F, front)
-                        : CubeListBuilder.create(),
-                PartPose.ZERO);
+                "heart", frontQuad(layer == EnumLayer.HEART, HEART_UV, HEART_QUAD), PartPose.ZERO);
         torso.addOrReplaceChild(
                 "heart_low",
-                layer == Layer.HEART
-                        ? CubeListBuilder.create()
-                                .texOffs(HEART_LOW_UV[0], HEART_LOW_UV[1])
-                                .addBox(-3.5F, -8.0F, -2.5F - QUAD_OFFSET, 7.0F, 6.0F, 0.0F, front)
-                        : CubeListBuilder.create(),
+                frontQuad(layer == EnumLayer.HEART, HEART_LOW_UV, HEART_QUAD),
                 PartPose.ZERO);
 
         final PartDefinition head =
-                torso.addOrReplaceChild(
-                        "head",
-                        body
-                                ? CubeListBuilder.create()
-                                        .texOffs(HEAD_UV[0], HEAD_UV[1])
-                                        .addBox(-5.5F, -8.0F, -4.0F, 11.0F, 8.0F, 8.0F)
-                                : CubeListBuilder.create(),
-                        PartPose.offset(0.0F, TORSO_TOP_Y, 0.0F));
-        head.addOrReplaceChild(
-                "ear_right",
-                body
-                        ? CubeListBuilder.create()
-                                .texOffs(EAR_UV[0], EAR_UV[1])
-                                .addBox(-1.0F, -2.0F, -2.0F, 2.0F, 4.0F, 4.0F)
-                        : CubeListBuilder.create(),
-                PartPose.offset(-EAR_X, EAR_Y, 0.0F));
-        head.addOrReplaceChild(
-                "ear_left",
-                body
-                        ? CubeListBuilder.create()
-                                .mirror()
-                                .texOffs(EAR_UV[0], EAR_UV[1])
-                                .addBox(-1.0F, -2.0F, -2.0F, 2.0F, 4.0F, 4.0F)
-                        : CubeListBuilder.create(),
-                PartPose.offset(EAR_X, EAR_Y, 0.0F));
+                torso.addOrReplaceChild("head", box(chassis, HEAD_UV, HEAD_BOX, false), HEAD_POSE);
+        head.addOrReplaceChild("ear_right", box(chassis, EAR_UV, EAR_BOX, false), RIGHT_EAR_POSE);
+        head.addOrReplaceChild("ear_left", box(chassis, EAR_UV, EAR_BOX, true), LEFT_EAR_POSE);
         final PartDefinition antenna =
-                head.addOrReplaceChild(
-                        "antenna",
-                        CubeListBuilder.create(),
-                        PartPose.offset(0.0F, HEAD_TOP_Y, 0.0F));
-        antenna.addOrReplaceChild(
-                "stalk",
-                body
-                        ? CubeListBuilder.create()
-                                .texOffs(STALK_UV[0], STALK_UV[1])
-                                .addBox(-0.5F, -STALK_LENGTH, -0.5F, 1.0F, STALK_LENGTH, 1.0F)
-                        : CubeListBuilder.create(),
-                PartPose.ZERO);
-        final CubeListBuilder bulb;
-        if (layer == Layer.BODY) {
-            bulb =
-                    CubeListBuilder.create()
-                            .texOffs(BULB_UV[0], BULB_UV[1])
-                            .addBox(-2.0F, -4.0F, -2.0F, 4.0F, 4.0F, 4.0F);
-        } else if (layer == Layer.BULB) {
-            bulb =
-                    CubeListBuilder.create()
-                            .texOffs(BULB_UV[0], BULB_UV[1])
-                            .addBox(
-                                    -2.0F,
-                                    -4.0F,
-                                    -2.0F,
-                                    4.0F,
-                                    4.0F,
-                                    4.0F,
-                                    new CubeDeformation(BULB_GLOW_GROW));
-        } else {
-            bulb = CubeListBuilder.create();
-        }
-        antenna.addOrReplaceChild("bulb", bulb, PartPose.offset(0.0F, -STALK_LENGTH, 0.0F));
-        for (final Map.Entry<String, int[]> cell : faceCells().entrySet()) {
+                head.addOrReplaceChild("antenna", CubeListBuilder.create(), ANTENNA_POSE);
+        antenna.addOrReplaceChild("stalk", box(chassis, STALK_UV, STALK_BOX, false), PartPose.ZERO);
+        antenna.addOrReplaceChild("bulb", bulb(layer), BULB_POSE);
+        for (final Map.Entry<String, Uv> cell : FACE_CELLS.entrySet()) {
             head.addOrReplaceChild(
                     "face_" + cell.getKey(),
-                    layer == Layer.FACE
-                            ? CubeListBuilder.create()
-                                    .texOffs(cell.getValue()[0], cell.getValue()[1])
-                                    .addBox(
-                                            -FACE_CELL_WIDTH / 2.0F,
-                                            -7.0F,
-                                            -4.0F - QUAD_OFFSET,
-                                            FACE_CELL_WIDTH,
-                                            FACE_CELL_HEIGHT,
-                                            0.0F,
-                                            front)
-                            : CubeListBuilder.create(),
+                    frontQuad(layer == EnumLayer.FACE, cell.getValue(), FACE_QUAD),
                     PartPose.ZERO);
         }
 
-        torso.addOrReplaceChild(
-                "right_arm",
-                body
-                        ? CubeListBuilder.create()
-                                .texOffs(ARM_UV[0], ARM_UV[1])
-                                .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F)
-                        : CubeListBuilder.create(),
-                PartPose.offset(-SHOULDER_X, SHOULDER_Y, 0.0F));
-        torso.addOrReplaceChild(
-                "left_arm",
-                body
-                        ? CubeListBuilder.create()
-                                .mirror()
-                                .texOffs(ARM_UV[0], ARM_UV[1])
-                                .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F)
-                        : CubeListBuilder.create(),
-                PartPose.offset(SHOULDER_X, SHOULDER_Y, 0.0F));
+        torso.addOrReplaceChild("right_arm", box(chassis, ARM_UV, ARM_BOX, false), RIGHT_ARM_POSE);
+        torso.addOrReplaceChild("left_arm", box(chassis, ARM_UV, ARM_BOX, true), LEFT_ARM_POSE);
     }
 
-    public @NotNull Layer layer() {
+    private static CubeListBuilder bulb(final EnumLayer layer) {
+        if (layer == EnumLayer.BODY) {
+            return box(true, BULB_UV, BULB_BOX, false);
+        }
+        if (layer == EnumLayer.BULB) {
+            return CubeListBuilder.create()
+                    .texOffs(BULB_UV.u, BULB_UV.v)
+                    .addBox(
+                            BULB_BOX.x,
+                            BULB_BOX.y,
+                            BULB_BOX.z,
+                            BULB_BOX.width,
+                            BULB_BOX.height,
+                            BULB_BOX.depth,
+                            new CubeDeformation(BULB_GLOW_GROW));
+        }
+        return CubeListBuilder.create();
+    }
+
+    public @NotNull EnumLayer layer() {
         return this.layer;
     }
 
@@ -326,7 +364,7 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         this.rig.translateAndRotate(poseStack);
         this.body.translateAndRotate(poseStack);
         (arm == HumanoidArm.RIGHT ? this.rightArm : this.leftArm).translateAndRotate(poseStack);
-        poseStack.translate(0.0F, -2.0F / 16.0F, 0.0F);
+        poseStack.translate(0.0F, HAND_BACK_OFF, 0.0F);
     }
 
     // ---- animation
@@ -340,9 +378,9 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         this.heart.visible = !state.lowHealth;
         this.heartLow.visible = state.lowHealth;
         if (state.sleeping) {
-            this.poseSleeping(state, t);
+            this.poseSleeping(t);
         } else if (state.sitting) {
-            this.poseSitting(state, t);
+            this.poseSitting(state);
         } else {
             this.poseStanding(state, t);
         }
@@ -353,7 +391,7 @@ public final class RobotModel extends EntityModel<RobotRenderState>
 
     private void showFace(final RobotRenderState state) {
         String shown = state.emotion.texturePart();
-        if (state.emotion == RobotEmotion.IDLE_BLINK) {
+        if (state.emotion == EnumRobotEmotion.IDLE_BLINK) {
             shown = isBlinking(state) ? "idle_blink" : "idle";
         }
         for (final Map.Entry<String, ModelPart> face : this.faces.entrySet()) {
@@ -376,7 +414,7 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         this.head.yRot = state.yRot * DEG;
 
         if (state.carrying) {
-            final float bob = Mth.sin(t * 0.2F) * 0.04F;
+            final float bob = CARRY_BOB.at(t);
             this.rightArm.xRot = CARRY_ARM_PITCH + bob;
             this.leftArm.xRot = CARRY_ARM_PITCH - bob;
             this.rightArm.zRot = -CARRY_ARM_SPREAD;
@@ -384,175 +422,187 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         } else {
             this.rightArm.xRot = Mth.cos(walk + Mth.PI) * ARM_SWING * speed;
             this.leftArm.xRot = Mth.cos(walk) * ARM_SWING * speed;
-            this.rightArm.zRot = ARM_REST_SWAY + Mth.sin(t * 0.07F) * 0.03F;
-            this.leftArm.zRot = -ARM_REST_SWAY - Mth.sin(t * 0.07F + 1.0F) * 0.03F;
+            this.rightArm.zRot = ARM_REST_ANGLE + ARM_REST_SWAY.at(t);
+            this.leftArm.zRot = -ARM_REST_ANGLE - ARM_REST_SWAY.at(t + ARM_REST_SWAY_PHASE);
         }
 
         switch (state.emotion) {
             case HAPPY -> {
-                this.rig.y -= Math.abs(Mth.sin(t * 0.45F)) * 1.2F;
-                this.head.zRot += Mth.sin(t * 0.3F) * 0.08F;
+                this.applyPose(HAPPY_POSE);
+                this.rig.y -= HAPPY_BOUNCE.bounce(t);
+                this.head.zRot += HAPPY_SWAY.at(t);
             }
             case CURIOUS -> {
-                this.head.zRot += 0.4F;
-                this.body.xRot += 0.12F;
-                this.head.yRot += Mth.sin(t * 0.05F) * 0.3F;
+                this.applyPose(CURIOUS_POSE);
+                this.head.yRot += CURIOUS_GLANCE.at(t);
             }
             case FOCUSED_WORKING -> {
-                this.head.xRot += 0.25F;
-                if (!state.carrying && speed < 0.1F) {
-                    this.rightArm.xRot = -0.5F + Mth.sin(t * 0.7F) * 0.15F;
-                    this.leftArm.xRot = -0.5F + Mth.sin(t * 0.7F + Mth.PI) * 0.15F;
+                this.applyPose(FOCUSED_POSE);
+                if (!state.carrying && speed < STILL_SPEED) {
+                    this.rightArm.xRot = FOCUSED_ARM_PITCH + FOCUSED_TYPING.at(t);
+                    this.leftArm.xRot = FOCUSED_ARM_PITCH - FOCUSED_TYPING.at(t);
                 }
             }
             case COMBAT_ALERT -> {
-                this.body.xRot += 0.2F;
-                this.head.xRot += 0.1F;
+                this.applyPose(COMBAT_POSE);
                 if (state.swingAnimation <= 0.0F) {
-                    this.rightArm.xRot = -0.7F + Mth.sin(t * 0.5F) * 0.06F;
-                    this.leftArm.xRot = -0.6F;
+                    this.rightArm.xRot = COMBAT_RIGHT_ARM_PITCH + COMBAT_GUARD.at(t);
+                    this.leftArm.xRot = COMBAT_LEFT_ARM_PITCH;
                 }
-                this.rightLeg.xRot -= 0.25F;
-                this.leftLeg.xRot += 0.25F;
             }
             case WORRIED_LOW_HP -> {
-                this.head.xRot += 0.25F;
-                this.body.zRot += Mth.sin(t * 1.7F) * 0.03F;
-                this.rightArm.zRot += 0.25F;
-                this.leftArm.zRot -= 0.25F;
+                this.applyPose(WORRIED_POSE);
+                this.body.zRot += WORRIED_SHIVER.at(t);
             }
             default -> this.idleVariety(state, t, speed);
         }
     }
 
+    private void applyPose(final Pose pose) {
+        this.body.xRot += pose.bodyPitch;
+        this.head.xRot += pose.headPitch;
+        this.head.zRot += pose.headRoll;
+        this.rightArm.zRot += pose.armSpread;
+        this.leftArm.zRot -= pose.armSpread;
+        this.rightLeg.xRot -= pose.legStride;
+        this.leftLeg.xRot += pose.legStride;
+    }
+
     /** Three idle animations that take turns: a curious head tilt, a look around and a stretch. */
     private void idleVariety(final RobotRenderState state, final float t, final float speed) {
-        if (speed > 0.05F || state.carrying) {
+        if (speed > IDLE_MOVING_SPEED || state.carrying) {
             return;
         }
         final float phase =
-                Math.floorMod((int) t + state.idlePhase * 53, (int) IDLE_CYCLE_TICKS) + (t % 1.0F);
-        if (phase >= TILT_START && phase < TILT_END) {
-            final float p = (phase - TILT_START) / (TILT_END - TILT_START);
-            this.head.zRot += Mth.sin(p * Mth.PI) * 0.4F;
-            this.head.xRot += Mth.sin(p * Mth.PI) * 0.1F;
-        } else if (phase >= LOOK_START && phase < LOOK_END) {
-            final float p = (phase - LOOK_START) / (LOOK_END - LOOK_START);
-            this.head.yRot += Mth.sin(p * Mth.TWO_PI) * 0.8F * Mth.sin(p * Mth.PI);
-        } else if (phase >= STRETCH_START && phase < STRETCH_END) {
-            final float p = (phase - STRETCH_START) / (STRETCH_END - STRETCH_START);
-            final float w = Mth.sin(p * Mth.PI);
-            this.rightArm.xRot = -2.7F * w;
-            this.leftArm.xRot = -2.7F * w;
-            this.body.xRot -= 0.12F * w;
-            this.head.xRot -= 0.2F * w;
+                Math.floorMod((int) t + state.idlePhase * IDLE_PHASE_STRIDE, (int) IDLE_CYCLE_TICKS)
+                        + t % 1.0F;
+        if (TILT_WINDOW.contains(phase)) {
+            final float swing = Mth.sin(TILT_WINDOW.progress(phase) * Mth.PI);
+            this.head.zRot += swing * TILT_ROLL;
+            this.head.xRot += swing * TILT_PITCH;
+        } else if (LOOK_WINDOW.contains(phase)) {
+            final float p = LOOK_WINDOW.progress(phase);
+            this.head.yRot += Mth.sin(p * Mth.TWO_PI) * LOOK_SWEEP * Mth.sin(p * Mth.PI);
+        } else if (STRETCH_WINDOW.contains(phase)) {
+            final float swing = Mth.sin(STRETCH_WINDOW.progress(phase) * Mth.PI);
+            this.rightArm.xRot = STRETCH_ARM_PITCH * swing;
+            this.leftArm.xRot = STRETCH_ARM_PITCH * swing;
+            this.body.xRot += STRETCH_BODY_PITCH * swing;
+            this.head.xRot += STRETCH_HEAD_PITCH * swing;
         }
     }
 
-    private void poseSitting(final RobotRenderState state, final float t) {
+    private void poseSitting(final RobotRenderState state) {
         this.rig.y += SITTING_DROP;
         this.rightLeg.xRot = -QUARTER_TURN;
         this.leftLeg.xRot = -QUARTER_TURN;
-        this.rightLeg.yRot = -0.15F;
-        this.leftLeg.yRot = 0.15F;
-        this.rightArm.xRot = -0.9F;
-        this.leftArm.xRot = -0.9F;
-        this.rightArm.zRot = 0.1F;
-        this.leftArm.zRot = -0.1F;
-        this.body.xRot = 0.1F;
-        this.head.xRot = state.xRot * DEG * 0.5F + 0.15F;
-        this.head.yRot = state.yRot * DEG * 0.5F;
+        this.rightLeg.yRot = -SITTING_LEG_YAW;
+        this.leftLeg.yRot = SITTING_LEG_YAW;
+        this.rightArm.xRot = SITTING_ARM_PITCH;
+        this.leftArm.xRot = SITTING_ARM_PITCH;
+        this.rightArm.zRot = SITTING_ARM_ROLL;
+        this.leftArm.zRot = -SITTING_ARM_ROLL;
+        this.body.xRot = SITTING_BODY_PITCH;
+        this.head.xRot = state.xRot * DEG * SITTING_HEAD_LOOK + SITTING_HEAD_PITCH;
+        this.head.yRot = state.yRot * DEG * SITTING_HEAD_LOOK;
     }
 
     /** Powered down on its back, head turned to one side, arms resting by its sides. */
-    private void poseSleeping(final RobotRenderState state, final float t) {
+    private void poseSleeping(final float t) {
         this.rig.xRot = -QUARTER_TURN;
         this.rig.z -= SLEEPING_SHIFT;
-        this.rig.y += SLEEPING_LIFT + Mth.sin(t * SLEEP_BREATH_SPEED) * SLEEP_BREATH_AMPLITUDE;
-        this.rightLeg.xRot = 0.0F;
-        this.leftLeg.xRot = 0.05F;
-        this.rightArm.zRot = 0.15F;
-        this.leftArm.zRot = -0.15F;
-        this.head.yRot = 0.5F;
-        this.head.xRot = 0.1F;
+        this.rig.y += SLEEPING_LIFT + SLEEP_BREATH.at(t);
+        this.leftLeg.xRot = SLEEPING_LEFT_LEG_PITCH;
+        this.rightArm.zRot = SLEEPING_ARM_ROLL;
+        this.leftArm.zRot = -SLEEPING_ARM_ROLL;
+        this.head.yRot = SLEEPING_HEAD_YAW;
+        this.head.xRot = SLEEPING_HEAD_PITCH;
     }
 
     private void animateAntenna(final RobotRenderState state, final float t) {
         final float walk = Math.min(state.walkAnimationSpeed, 1.0F);
         this.antenna.xRot +=
-                Mth.sin(t * 0.12F) * 0.06F + Mth.sin(state.walkAnimationPos * 1.3F) * 0.12F * walk;
-        this.antenna.zRot += Mth.cos(t * 0.09F) * 0.07F;
-        if (state.emotion == RobotEmotion.HAPPY) {
-            this.antenna.zRot += Mth.sin(t * 0.8F) * 0.2F;
+                ANTENNA_NOD.at(t)
+                        + Mth.sin(state.walkAnimationPos * ANTENNA_WALK_RATE)
+                                * ANTENNA_WALK_SWAY
+                                * walk;
+        this.antenna.zRot += ANTENNA_ROLL.at(t);
+        if (state.emotion == EnumRobotEmotion.HAPPY) {
+            this.antenna.zRot += ANTENNA_HAPPY_WAGGLE.at(t);
         }
         if (state.sleeping) {
-            this.antenna.xRot = 0.5F;
+            this.antenna.xRot = SLEEPING_ANTENNA_PITCH;
         }
     }
 
     private void applyActions(final RobotRenderState state, final float t) {
-        final float reach =
-                Math.max(
-                        state.actionProgress(RobotAction.REACH_CHEST),
-                        state.actionProgress(RobotAction.DEPOSIT));
+        final float chest = state.actionProgress(EnumRobotAction.REACH_CHEST);
+        final float deposit = state.actionProgress(EnumRobotAction.DEPOSIT);
+        final float reach = Math.max(chest, deposit);
         if (reach >= 0.0F) {
             final float w = Mth.sin(reach * Mth.PI);
-            final boolean deposit = state.actionProgress(RobotAction.DEPOSIT) >= 0.0F;
             final float pitch =
-                    deposit ? -1.2F * w - 0.4F * Mth.sin(reach * Mth.TWO_PI) : -1.5F * w;
+                    deposit >= 0.0F
+                            ? DEPOSIT_ARM_PITCH * w + DEPOSIT_TOSS * Mth.sin(reach * Mth.TWO_PI)
+                            : REACH_ARM_PITCH * w;
             this.rightArm.xRot = Mth.lerp(w, this.rightArm.xRot, pitch);
             this.leftArm.xRot = Mth.lerp(w, this.leftArm.xRot, pitch);
-            this.body.xRot += 0.25F * w;
-            this.head.xRot += 0.2F * w;
+            this.body.xRot += REACH_BODY_PITCH * w;
+            this.head.xRot += REACH_HEAD_PITCH * w;
         }
-        final float absorb = state.actionProgress(RobotAction.ABSORB);
+        final float absorb = state.actionProgress(EnumRobotAction.ABSORB);
         if (absorb >= 0.0F) {
             final float fade = 1.0F - absorb;
             final float w = Mth.sin(absorb * Mth.PI);
-            this.rig.y -= Math.abs(Mth.sin(absorb * Mth.PI * 3.0F)) * 2.0F * fade;
-            this.rightArm.xRot = Mth.lerp(w, this.rightArm.xRot, -0.9F);
-            this.leftArm.xRot = Mth.lerp(w, this.leftArm.xRot, -0.9F);
-            this.rightArm.zRot -= 0.7F * w;
-            this.leftArm.zRot += 0.7F * w;
-            this.head.xRot += 0.3F * Mth.sin(absorb * Mth.PI * 6.0F) * fade;
+            this.rig.y -=
+                    Math.abs(Mth.sin(absorb * Mth.PI * ABSORB_BOUNCE_CYCLES))
+                            * ABSORB_BOUNCE_HEIGHT
+                            * fade;
+            this.rightArm.xRot = Mth.lerp(w, this.rightArm.xRot, ABSORB_ARM_PITCH);
+            this.leftArm.xRot = Mth.lerp(w, this.leftArm.xRot, ABSORB_ARM_PITCH);
+            this.rightArm.zRot -= ABSORB_HUG * w;
+            this.leftArm.zRot += ABSORB_HUG * w;
+            this.head.xRot += ABSORB_NOD * Mth.sin(absorb * Mth.PI * ABSORB_NOD_CYCLES) * fade;
         }
-        final float harvest = state.actionProgress(RobotAction.HARVEST);
+        final float harvest = state.actionProgress(EnumRobotAction.HARVEST);
         if (harvest >= 0.0F) {
             final float w = Mth.sin(harvest * Mth.PI);
-            this.body.xRot += 0.7F * w;
-            this.head.xRot -= 0.3F * w;
-            this.rightArm.xRot = -0.5F - 1.2F * Mth.sin(harvest * Mth.TWO_PI);
+            this.body.xRot += HARVEST_BEND * w;
+            this.head.xRot += HARVEST_HEAD_PITCH * w;
+            this.rightArm.xRot =
+                    HARVEST_ARM_BASE + HARVEST_ARM_SWIPE * Mth.sin(harvest * Mth.TWO_PI);
         }
-        final float press = state.actionProgress(RobotAction.PRESS);
+        final float press = state.actionProgress(EnumRobotAction.PRESS);
         if (press >= 0.0F) {
             final float w = Mth.sin(press * Mth.PI);
-            this.rightArm.xRot = Mth.lerp(w, this.rightArm.xRot, -1.55F);
-            this.body.yRot -= 0.2F * w;
+            this.rightArm.xRot = Mth.lerp(w, this.rightArm.xRot, PRESS_ARM_PITCH);
+            this.body.yRot -= PRESS_TURN * w;
         }
-        final float wave = state.actionProgress(RobotAction.WAVE);
+        final float wave = state.actionProgress(EnumRobotAction.WAVE);
         if (wave >= 0.0F && !state.sleeping) {
-            final float ease = Math.min(1.0F, Math.min(wave * 5.0F, (1.0F - wave) * 5.0F));
+            final float ease =
+                    Math.min(1.0F, Math.min(wave * WAVE_EASE_RATE, (1.0F - wave) * WAVE_EASE_RATE));
             this.rightArm.xRot = Mth.lerp(ease, this.rightArm.xRot, 0.0F);
             this.rightArm.zRot =
-                    Mth.lerp(ease, this.rightArm.zRot, 2.6F + Mth.sin(t * 0.9F) * 0.35F);
-            this.rig.y -= Math.abs(Mth.sin(wave * Mth.PI * 3.0F)) * 1.2F;
+                    Mth.lerp(ease, this.rightArm.zRot, WAVE_ARM_RAISE + WAVE_ARM_WAGGLE.at(t));
+            this.rig.y -= Math.abs(Mth.sin(wave * Mth.PI * WAVE_HOP_CYCLES)) * WAVE_HOP_HEIGHT;
         }
     }
 
     private void applyHurtAndAttack(final RobotRenderState state) {
         if (state.hurt > 0.0F) {
-            this.body.xRot -= 0.35F * state.hurt;
-            this.head.xRot -= 0.3F * state.hurt;
-            this.body.zRot += Mth.sin(state.ageInTicks * 2.5F) * 0.08F * state.hurt;
-            this.rightArm.xRot -= 0.5F * state.hurt;
-            this.leftArm.xRot -= 0.5F * state.hurt;
+            this.body.xRot += HURT_BODY_PITCH * state.hurt;
+            this.head.xRot += HURT_HEAD_PITCH * state.hurt;
+            this.body.zRot += HURT_SHAKE.at(state.ageInTicks) * state.hurt;
+            this.rightArm.xRot += HURT_ARM_FLING * state.hurt;
+            this.leftArm.xRot += HURT_ARM_FLING * state.hurt;
         }
         if (state.swingAnimation > 0.0F) {
             final float w = Mth.sin(state.swingAnimation * Mth.PI);
-            this.body.xRot += 0.5F * w;
-            this.rightArm.xRot = -2.0F * w;
-            this.leftArm.xRot = -0.6F * w;
-            this.rig.z -= 2.0F * w;
+            this.body.xRot += ATTACK_BODY_PITCH * w;
+            this.rightArm.xRot = ATTACK_RIGHT_ARM_PITCH * w;
+            this.leftArm.xRot = ATTACK_LEFT_ARM_PITCH * w;
+            this.rig.z -= ATTACK_LUNGE * w;
         }
     }
 }

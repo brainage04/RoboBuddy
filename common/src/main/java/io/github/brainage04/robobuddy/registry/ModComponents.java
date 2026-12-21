@@ -1,7 +1,7 @@
 package io.github.brainage04.robobuddy.registry;
 
 import io.github.brainage04.robobuddy.RoboBuddy;
-import io.github.brainage04.robobuddy.robot.RobotMode;
+import io.github.brainage04.robobuddy.robot.EnumRobotMode;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -9,14 +9,15 @@ import net.minecraft.network.codec.ByteBufCodecs;
 
 public final class ModComponents {
     /** The mode a companion had when it was disassembled, restored when its core is used again. */
-    public static final DataComponentType<RobotMode> ROBOT_MODE =
+    public static final DataComponentType<EnumRobotMode> ROBOT_MODE =
             Registry.register(
                     BuiltInRegistries.DATA_COMPONENT_TYPE,
                     RoboBuddy.id("robot_mode"),
-                    DataComponentType.<RobotMode>builder()
-                            .persistent(RobotMode.CODEC)
+                    DataComponentType.<EnumRobotMode>builder()
+                            .persistent(EnumRobotMode.CODEC)
                             .networkSynchronized(
-                                    ByteBufCodecs.idMapper(RobotMode::byId, RobotMode::ordinal))
+                                    ByteBufCodecs.idMapper(
+                                            EnumRobotMode::byId, EnumRobotMode::ordinal))
                             .build());
 
     private ModComponents() {}

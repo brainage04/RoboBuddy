@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,12 +69,8 @@ public final class RobotAssembly {
                 chassisPos,
                 Blocks.AIR.defaultBlockState(),
                 net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-        robot.snapTo(
-                chassisPos.getX() + 0.5,
-                chassisPos.getY() + SPAWN_Y_OFFSET,
-                chassisPos.getZ() + 0.5,
-                facing.toYRot(),
-                0.0F);
+        final Vec3 base = Vec3.atBottomCenterOf(chassisPos);
+        robot.snapTo(base.x, base.y + SPAWN_Y_OFFSET, base.z, facing.toYRot(), 0.0F);
         if (placer instanceof Player player) {
             robot.tame(player);
         } else {
@@ -83,7 +80,7 @@ public final class RobotAssembly {
         if (name != null) {
             robot.setCustomName(name);
         }
-        robot.setMode(coreStack.getOrDefault(ModComponents.ROBOT_MODE, RobotMode.FOLLOW));
+        robot.setMode(coreStack.getOrDefault(ModComponents.ROBOT_MODE, EnumRobotMode.FOLLOW));
         serverLevel.addFreshEntity(robot);
         for (final ServerPlayer player :
                 serverLevel.getEntitiesOfClass(

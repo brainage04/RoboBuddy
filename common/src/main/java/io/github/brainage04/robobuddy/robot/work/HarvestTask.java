@@ -1,6 +1,6 @@
 package io.github.brainage04.robobuddy.robot.work;
 
-import io.github.brainage04.robobuddy.robot.RobotAction;
+import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -79,7 +79,7 @@ public final class HarvestTask extends WorkTask {
         }
         this.context.robot.getNavigation().stop();
         if (this.swingTicks == 0) {
-            this.context.robot.triggerAction(RobotAction.HARVEST);
+            this.context.robot.triggerAction(EnumRobotAction.HARVEST);
         }
         if (++this.swingTicks < SWING_DELAY_TICKS) {
             return false;
