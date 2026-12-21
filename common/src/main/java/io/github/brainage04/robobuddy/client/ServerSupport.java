@@ -3,8 +3,10 @@ package io.github.brainage04.robobuddy.client;
 import io.github.brainage04.robobuddy.RoboBuddy;
 import io.github.brainage04.robobuddy.registry.ModTags;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ContainerComponent;
 
 /**
  * Whether the server the client is connected to has RoboBuddy.
@@ -37,7 +39,24 @@ public final class ServerSupport {
                         .equals(RoboBuddy.MOD_ID);
     }
 
+    /** A RoboBuddy item, or a stack that holds one in a bundle, a container or a crossbow. */
+    public static boolean carriesRoboBuddyItem(final ItemStack stack) {
+        if (isRoboBuddyItem(stack)) {
+            return true;
+        }
+        if (stack.isEmpty()) {
+            return false;
+        }
+        for (final TypedDataComponent<?> component : stack.getComponents()) {
+            if (component.value() instanceof ContainerComponent<?> container
+                    && container.itemCopies().anyMatch(ServerSupport::carriesRoboBuddyItem)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean isUnknownToServer(final ItemStack stack) {
-        return isRoboBuddyItem(stack) && !serverHasRoboBuddy();
+        return carriesRoboBuddyItem(stack) && !serverHasRoboBuddy();
     }
 }

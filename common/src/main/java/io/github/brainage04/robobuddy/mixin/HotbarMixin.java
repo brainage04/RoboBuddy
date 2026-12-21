@@ -11,9 +11,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * A hotbar saved where RoboBuddy exists can still hold its items. On a server without RoboBuddy
- * those slots load empty, both in the Saved Hotbars tab and when a hotbar is restored with its key,
- * so restoring one never sends the server an item it cannot decode.
+ * A hotbar saved where RoboBuddy exists can still hold its items, also inside a bundle or a
+ * container. On a server without RoboBuddy those slots load empty, both in the Saved Hotbars tab
+ * and when a hotbar is restored with its key, so restoring one never sends the server an item it
+ * cannot decode.
  */
 @Mixin(Hotbar.class)
 public abstract class HotbarMixin {
@@ -28,7 +29,7 @@ public abstract class HotbarMixin {
                 cir.getReturnValue().stream()
                         .map(
                                 stack ->
-                                        ServerSupport.isRoboBuddyItem(stack)
+                                        ServerSupport.carriesRoboBuddyItem(stack)
                                                 ? ItemStack.EMPTY
                                                 : stack)
                         .toList());
