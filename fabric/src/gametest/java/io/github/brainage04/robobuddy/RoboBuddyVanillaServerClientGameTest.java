@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
  * and that none of its items can be taken in creative there, with the conventions' creative-item
  * checks. Runs only under {@code :fabric:runVanillaServerClientGameTest}, which starts that server.
  */
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric's client GameTest API is marked unstable
 public final class RoboBuddyVanillaServerClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
