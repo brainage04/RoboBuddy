@@ -17,9 +17,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
-import net.minecraft.client.ParticleStatus;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
@@ -217,7 +218,7 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
 
     private void poses(final ClientGameTestContext context, final TestSingleplayerContext world) {
         // waving when the owner returns
-        RobotEntity robot = this.summon(world, 0.0, 0.0, EnumRobotMode.FOLLOW);
+        final RobotEntity robot = this.summon(world, 0.0, 0.0, EnumRobotMode.FOLLOW);
         world.getServer()
                 .runOnServer(
                         server -> {
@@ -249,7 +250,7 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                 .runOnServer(
                         server -> {
                             fighter.express(EnumRobotEmotion.COMBAT_ALERT, FOREVER_TICKS);
-                            fighter.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                            fighter.swingForAttack(InteractionHand.MAIN_HAND);
                         });
         this.camera(world, 0.0, 0.0, CLOSE_DISTANCE, CLOSE_FOV, context);
         context.waitTicks(2);
