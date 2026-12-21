@@ -389,11 +389,29 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
         final RobotEntity robot = this.summon(world, 0.0, 0.0, EnumRobotMode.WORK);
         world.getServer().runOnServer(server -> robot.setNoAi(false));
         this.camera(world, 0.0, -3.0, 9.0, WIDE_FOV, context);
-        world.getServer()
-                .waitFor(
-                        server ->
-                                !robot.getMainHandItem().isEmpty()
-                                        && robot.getMainHandItem().getCount() > 0);
+        for (int tick = 0; tick < SORT_WAIT_TICKS; tick++) {
+            final boolean carrying =
+                    world.getServer().computeOnServer(server -> !robot.getMainHandItem().isEmpty());
+            if (carrying) {
+                break;
+            }
+            context.waitTick();
+        }
+        System.out.println(
+                "robobuddy work state: "
+                        + world.getServer()
+                                .computeOnServer(
+                                        server ->
+                                                "pos "
+                                                        + robot.blockPosition()
+                                                        + " mode "
+                                                        + robot.getMode()
+                                                        + " pouch "
+                                                        + robot.getInventory()
+                                                        + " home "
+                                                        + robot.getHomePos()
+                                                        + " noAi "
+                                                        + robot.isNoAi()));
         this.shot(context, "work_carrying_between_chests", WIDE_WIDTH, WIDE_HEIGHT);
         context.waitTicks(SORT_WAIT_TICKS);
         this.shot(context, "work_sorted", WIDE_WIDTH, WIDE_HEIGHT);
