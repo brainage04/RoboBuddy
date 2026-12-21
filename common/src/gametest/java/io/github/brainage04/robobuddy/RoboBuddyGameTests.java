@@ -457,6 +457,25 @@ public final class RoboBuddyGameTests {
                 });
     }
 
+    public static void unownedCompanionStillWorks(final GameTestHelper helper) {
+        floor(helper);
+        chest(
+                helper,
+                new BlockPos(1, 1, 1),
+                Blocks.COPPER_CHEST.weathering().unaffected(),
+                new ItemStack(Items.OAK_PLANKS, GROUP_COUNT));
+        final ChestBlockEntity planks =
+                chest(helper, new BlockPos(6, 1, 3), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
+        final RobotEntity robot = helper.spawn(ModEntities.ROBOT, new BlockPos(3, 1, 3));
+        robot.setMode(EnumRobotMode.WORK);
+        helper.succeedWhen(
+                () ->
+                        helper.assertTrue(
+                                count(planks, Items.OAK_PLANKS) == 1 + GROUP_COUNT,
+                                "A companion nobody owns still works: planks chest holds "
+                                        + count(planks, Items.OAK_PLANKS)));
+    }
+
     public static void collectsAndStashesDrops(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);

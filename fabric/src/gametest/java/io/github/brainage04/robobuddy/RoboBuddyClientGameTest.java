@@ -227,7 +227,6 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                                     0.0F,
                                     0.0F);
                             robot.setNoAi(frozen);
-                            robot.setTame(true, false);
                             robot.setMode(mode);
                             level.addFreshEntity(robot);
                             return robot;

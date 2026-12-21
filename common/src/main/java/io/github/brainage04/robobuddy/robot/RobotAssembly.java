@@ -71,10 +71,10 @@ public final class RobotAssembly {
                 net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         final Vec3 base = Vec3.atBottomCenterOf(chassisPos);
         robot.snapTo(base.x, base.y + SPAWN_Y_OFFSET, base.z, facing.toYRot(), 0.0F);
+        // A tame companion without an owner would sit forever (SitWhenOrderedToGoal), so a
+        // companion nobody placed stays wild until someone claims it with an empty hand.
         if (placer instanceof Player player) {
             robot.tame(player);
-        } else {
-            robot.setTame(true, true);
         }
         final Component name = coreStack.get(DataComponents.CUSTOM_NAME);
         if (name != null) {

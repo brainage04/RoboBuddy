@@ -60,6 +60,11 @@ public class RoboBuddyGameTest {
     }
 
     @GameTest(maxTicks = 400)
+    public void unownedCompanionStillWorks(final GameTestHelper helper) {
+        RoboBuddyGameTests.unownedCompanionStillWorks(helper);
+    }
+
+    @GameTest(maxTicks = 400)
     public void collectsAndStashesDrops(final GameTestHelper helper) {
         RoboBuddyGameTests.collectsAndStashesDrops(helper);
     }
