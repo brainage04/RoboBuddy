@@ -3,6 +3,9 @@ package io.github.brainage04.robobuddy.robot;
 import io.github.brainage04.robobuddy.registry.ModComponents;
 import io.github.brainage04.robobuddy.registry.ModItems;
 import io.github.brainage04.robobuddy.registry.ModParticles;
+import io.github.brainage04.robobuddy.registry.ModSounds;
+import io.github.brainage04.robobuddy.registry.ModStats;
+import io.github.brainage04.robobuddy.registry.ModTriggers;
 import io.github.brainage04.robobuddy.robot.goal.RobotFollowGoal;
 import io.github.brainage04.robobuddy.robot.goal.RobotGuardTargetGoal;
 import io.github.brainage04.robobuddy.robot.goal.RobotHomeGoal;
@@ -16,12 +19,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
@@ -49,14 +54,17 @@ import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.InventoryCarrier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
@@ -88,7 +96,15 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     private static final double PANIC_SPEED = 1.5;
     private static final double CREEPER_AVOID_SPRINT_SPEED = 1.2;
     private static final float EAT_VOLUME = 0.6F;
-    private static final float EAT_PITCH = 1.4F;
+    private static final int NO_DYE = -1;
+    public static final int HURT_FACE_TICKS = 50;
+    private static final int TEAR_INTERVAL_TICKS = 4;
+    private static final int TEAR_COUNT = 2;
+    private static final double TEAR_HEIGHT_FRACTION = 0.8;
+    private static final double TEAR_SPREAD = 0.12;
+    private static final double TEAR_SPEED = 0.0;
+    private static final int HURT_SPARK_COUNT = 8;
+    private static final int HURT_SMOKE_COUNT = 4;
     private static final float STEP_VOLUME = 0.6F;
     private static final double SLEEP_Z_SPREAD_XZ = 0.15;
     private static final double SLEEP_Z_SPREAD_Y = 0.1;
@@ -140,8 +156,11 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
             SynchedEntityData.defineId(RobotEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_SLEEPING =
             SynchedEntityData.defineId(RobotEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_DYE =
+            SynchedEntityData.defineId(RobotEntity.class, EntityDataSerializers.INT);
 
     private final SimpleContainer pouch = new SimpleContainer(POUCH_SIZE);
+    private final RobotPoseBlend poseBlend = new RobotPoseBlend();
     private final Map<EnumRobotAction, AnimationState> animations =
             new EnumMap<>(EnumRobotAction.class);
     private @Nullable BlockPos homePos;
@@ -219,6 +238,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         builder.define(DATA_MODE, EnumRobotMode.FOLLOW.ordinal());
         builder.define(DATA_EMOTION, EnumRobotEmotion.IDLE_BLINK.ordinal());
         builder.define(DATA_SLEEPING, false);
+        builder.define(DATA_DYE, NO_DYE);
     }
 
     // ---- state
@@ -238,6 +258,21 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
 
     public boolean isWorking() {
         return this.getMode() == EnumRobotMode.WORK;
+    }
+
+    /** The accent colour that tints the antenna bulb and chest heart, or null when undyed. */
+    public @Nullable DyeColor getDye() {
+        final int id = this.entityData.get(DATA_DYE);
+        return id == NO_DYE ? null : DyeColor.byId(id);
+    }
+
+    public void setDye(final @Nullable DyeColor dye) {
+        this.entityData.set(DATA_DYE, dye == null ? NO_DYE : dye.getId());
+    }
+
+    /** Client-side smoothing of the pose weights the model blends between. */
+    public @NotNull RobotPoseBlend poseBlend() {
+        return this.poseBlend;
     }
 
     public @Nullable BlockPos getHomePos() {
@@ -312,6 +347,13 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         if (!this.isOwnedBy(player)) {
             return super.mobInteract(player, hand);
         }
+        final DyeColor dye = held.is(ItemTags.DYES) ? held.get(DataComponents.DYE) : null;
+        if (dye != null && dye != this.getDye()) {
+            if (!this.level().isClientSide()) {
+                this.applyDye(player, held, dye);
+            }
+            return InteractionResult.SUCCESS;
+        }
         final float healAmount = RobotHealing.amount(held.getItem());
         if (healAmount > 0.0F && this.getHealth() < this.getMaxHealth()) {
             if (!this.level().isClientSide()) {
@@ -345,10 +387,36 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         this.triggerAction(EnumRobotAction.ABSORB);
         this.level().broadcastEntityEvent(this, (byte) EVENT_ABSORB_PARTICLES);
         this.playSound(
-                SoundEvents.AMETHYST_BLOCK_CHIME,
+                ModSounds.CHIME,
                 1.0F,
                 CHIME_BASE_PITCH + this.random.nextFloat() * HEAL_PITCH_VARIATION);
-        this.playSound(SoundEvents.GENERIC_EAT.value(), EAT_VOLUME, EAT_PITCH);
+        this.playSound(ModSounds.MUNCH, EAT_VOLUME, 1.0F);
+        this.gameEvent(GameEvent.EAT);
+        this.recordAction(ModStats.ORES_FED, 1, EnumRobotMilestone.FED);
+    }
+
+    private void applyDye(final Player player, final ItemStack stack, final DyeColor dye) {
+        this.setDye(dye);
+        stack.consume(1, player);
+        this.playSound(SoundEvents.DYE_USE);
+        this.happyTicks = HAPPY_TICKS;
+        this.recordAction(ModStats.ROBOTS_DYED, 1, EnumRobotMilestone.DYED);
+    }
+
+    /**
+     * Credits the owner, when they are online, with a statistic and a milestone for something this
+     * companion just did. A companion nobody owns earns nothing.
+     */
+    public void recordAction(
+            final @NotNull Identifier stat,
+            final int amount,
+            final @Nullable EnumRobotMilestone milestone) {
+        if (this.getOwner() instanceof ServerPlayer owner) {
+            owner.awardStat(stat, amount);
+            if (milestone != null) {
+                ModTriggers.MILESTONE.trigger(owner, milestone);
+            }
+        }
     }
 
     private void cycleMode(final Player player) {
@@ -361,7 +429,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                     case STAY -> STAY_PITCH;
                     case WORK -> CHIME_BASE_PITCH;
                 };
-        this.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, pitch);
+        this.playSound(ModSounds.CHIME, 1.0F, pitch);
         player.sendOverlayMessage(
                 Component.translatable(
                         "robobuddy.message.mode", this.getDisplayName(), next.label()));
@@ -428,6 +496,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
             this.curiousTicks = CURIOUS_TICKS;
         }
         this.lowHealthEffects(level);
+        this.tearEffects(level);
         final EnumRobotEmotion emotion = this.computeEmotion();
         if (emotion != this.getEmotion()) {
             this.entityData.set(DATA_EMOTION, emotion.ordinal());
@@ -458,7 +527,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         final LivingEntity owner = this.getOwner();
         final boolean ownerClose = owner != null && this.distanceToSqr(owner) < WAKE_DISTANCE_SQR;
         final boolean sleepy = this.stayTicks > SLEEP_AFTER_STAY_TICKS || level.isDarkOutside();
-        final boolean sleeping = stay && sleepy && !ownerClose && this.getTarget() == null;
+        final boolean sleeping =
+                stay && sleepy && !ownerClose && this.getTarget() == null && !this.isPassenger();
         if (sleeping != this.isRobotSleeping()) {
             this.entityData.set(DATA_SLEEPING, sleeping);
         }
@@ -516,6 +586,49 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                 SPARK_SPEED);
     }
 
+    /** Tears fall from the face screen for as long as the hurt face shows. */
+    private void tearEffects(final ServerLevel level) {
+        if (this.expressed != EnumRobotEmotion.HURT
+                || this.expressedTicks <= 0
+                || this.tickCount % TEAR_INTERVAL_TICKS != 0) {
+            return;
+        }
+        level.sendParticles(
+                ParticleTypes.FALLING_WATER,
+                this.getX(),
+                this.getY() + this.getBbHeight() * TEAR_HEIGHT_FRACTION,
+                this.getZ(),
+                TEAR_COUNT,
+                TEAR_SPREAD,
+                0.0,
+                TEAR_SPREAD,
+                TEAR_SPEED);
+    }
+
+    /** A burst of sparks and smoke at the moment a companion is hurt. */
+    private void hurtEffects(final ServerLevel level) {
+        level.sendParticles(
+                ParticleTypes.ELECTRIC_SPARK,
+                this.getX(),
+                this.getY() + this.getBbHeight() * SPARK_HEIGHT_FRACTION,
+                this.getZ(),
+                HURT_SPARK_COUNT,
+                SPARK_SPREAD,
+                SPARK_SPREAD,
+                SPARK_SPREAD,
+                SPARK_SPEED);
+        level.sendParticles(
+                ParticleTypes.SMOKE,
+                this.getX(),
+                this.getY() + this.getBbHeight() * SMOKE_HEIGHT_FRACTION,
+                this.getZ(),
+                HURT_SMOKE_COUNT,
+                SMOKE_SPREAD,
+                SMOKE_SPREAD,
+                SMOKE_SPREAD,
+                SMOKE_SPEED);
+    }
+
     public boolean isLowHealth() {
         return this.getHealth() <= this.getMaxHealth() * LOW_HEALTH_FRACTION;
     }
@@ -564,10 +677,26 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
             return false;
         }
         final boolean hurt = super.hurtServer(level, source, damage);
-        if (hurt && this.isAlive() && this.getMode() == EnumRobotMode.STAY) {
-            this.setMode(EnumRobotMode.FOLLOW);
+        if (hurt && this.isAlive()) {
+            this.happyTicks = 0;
+            this.express(EnumRobotEmotion.HURT, HURT_FACE_TICKS);
+            this.hurtEffects(level);
+            if (this.getMode() == EnumRobotMode.STAY) {
+                this.setMode(EnumRobotMode.FOLLOW);
+            }
         }
         return hurt;
+    }
+
+    @Override
+    public boolean killedEntity(
+            final @NotNull ServerLevel level,
+            final @NotNull LivingEntity entity,
+            final @NotNull DamageSource source) {
+        if (entity instanceof Enemy) {
+            this.recordAction(ModStats.MOBS_DEFEATED, 1, EnumRobotMilestone.DEFENDED);
+        }
+        return super.killedEntity(level, entity, source);
     }
 
     // ---- events (client)
@@ -605,6 +734,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         super.addAdditionalSaveData(output);
         output.putInt("Mode", this.getMode().ordinal());
         output.storeNullable("Home", BlockPos.CODEC, this.homePos);
+        output.storeNullable("Dye", DyeColor.CODEC, this.getDye());
         this.writeInventoryToTag(output);
     }
 
@@ -613,6 +743,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         super.readAdditionalSaveData(input);
         this.applyMode(EnumRobotMode.byId(input.getIntOr("Mode", EnumRobotMode.FOLLOW.ordinal())));
         this.homePos = input.read("Home", BlockPos.CODEC).orElse(null);
+        this.setDye(input.read("Dye", DyeColor.CODEC).orElse(null));
         this.readInventoryFromTag(input);
     }
 
@@ -636,6 +767,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
             core.set(DataComponents.CUSTOM_NAME, this.getCustomName());
         }
         core.set(ModComponents.ROBOT_MODE, this.getMode());
+        core.set(ModComponents.ROBOT_DYE, this.getDye());
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && this.getOwner() instanceof ServerPlayer owner) {
             if (!owner.getInventory().add(core)) {
@@ -651,17 +783,17 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
 
     @Override
     protected @NotNull SoundEvent getHurtSound(final @NotNull DamageSource source) {
-        return SoundEvents.COPPER_GOLEM_HURT;
+        return ModSounds.WHIMPER;
     }
 
     @Override
     protected @NotNull SoundEvent getDeathSound() {
-        return SoundEvents.COPPER_GOLEM_DEATH;
+        return ModSounds.SHUT_DOWN;
     }
 
     @Override
     protected void playStepSound(final @NotNull BlockPos pos, final @NotNull BlockState state) {
-        this.playSound(SoundEvents.COPPER_GOLEM_STEP, STEP_VOLUME, 1.0F);
+        this.playSound(ModSounds.STEP, STEP_VOLUME, 1.0F);
     }
 
     // ---- container user

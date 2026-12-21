@@ -135,6 +135,116 @@ public class RoboBuddyGameTest {
     }
 
     @GameTest(maxTicks = 100)
+    public void actionBarNamesTheCompanion(final GameTestHelper helper) {
+        RoboBuddyGameTests.actionBarNamesTheCompanion(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void coreOnAnotherBlockExplainsAssembly(final GameTestHelper helper) {
+        RoboBuddyGameTests.coreOnAnotherBlockExplainsAssembly(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void soundEventsMapToSubtitledVanillaSounds(final GameTestHelper helper) {
+        RoboBuddyGameTests.soundEventsMapToSubtitledVanillaSounds(helper);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void hurtCompanionLooksAndSoundsDistressed(final GameTestHelper helper) {
+        RoboBuddyGameTests.hurtCompanionLooksAndSoundsDistressed(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void dyesTintTheCompanionAndPersist(final GameTestHelper helper) {
+        RoboBuddyGameTests.dyesTintTheCompanionAndPersist(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void dyeSurvivesDeathRepairAndReassembly(final GameTestHelper helper) {
+        RoboBuddyGameTests.dyeSurvivesDeathRepairAndReassembly(helper);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void dispenserAssemblesAFacingChassis(final GameTestHelper helper) {
+        RoboBuddyGameTests.dispenserAssemblesAFacingChassis(helper);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void dispenserAssemblesOnTopOfAChassis(final GameTestHelper helper) {
+        RoboBuddyGameTests.dispenserAssemblesOnTopOfAChassis(helper);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void dispenserDropsACoreWithoutAChassis(final GameTestHelper helper) {
+        RoboBuddyGameTests.dispenserDropsACoreWithoutAChassis(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void nameTagAndLeadWorkLikeOnOtherMobs(final GameTestHelper helper) {
+        RoboBuddyGameTests.nameTagAndLeadWorkLikeOnOtherMobs(helper);
+    }
+
+    @GameTest(maxTicks = 300)
+    public void companionBoardsBoatsAndStopsWorkingWhileRiding(final GameTestHelper helper) {
+        RoboBuddyGameTests.companionBoardsBoatsAndStopsWorkingWhileRiding(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void companionRidesMinecarts(final GameTestHelper helper) {
+        RoboBuddyGameTests.companionRidesMinecarts(helper);
+    }
+
+    @GameTest(maxTicks = 300)
+    public void sculkSensorsHearTheCompanionEat(final GameTestHelper helper) {
+        RoboBuddyGameTests.sculkSensorsHearTheCompanionEat(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void progressionAdvancementsAndStatsAreAwarded(final GameTestHelper helper) {
+        RoboBuddyGameTests.progressionAdvancementsAndStatsAreAwarded(helper);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void workRewardsTheOwner(final GameTestHelper helper) {
+        RoboBuddyGameTests.workRewardsTheOwner(helper);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void pressesLeverAfterDelivery(final GameTestHelper helper) {
+        RoboBuddyGameTests.pressesLeverAfterDelivery(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void fetchEndsWhenTheChestVanishesBeforeOpening(final GameTestHelper helper) {
+        RoboBuddyGameTests.fetchEndsWhenTheChestVanishesBeforeOpening(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void fetchStopsWhenTheChestVanishesBeforeTheTransfer(final GameTestHelper helper) {
+        RoboBuddyGameTests.fetchStopsWhenTheChestVanishesBeforeTheTransfer(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void fetchTakesOnlyWhatRemainsOfASplitDoubleChest(final GameTestHelper helper) {
+        RoboBuddyGameTests.fetchTakesOnlyWhatRemainsOfASplitDoubleChest(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void pickupBlocksAnUnreachableDropAndMovesOn(final GameTestHelper helper) {
+        RoboBuddyGameTests.pickupBlocksAnUnreachableDropAndMovesOn(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void harvestBlocksAnUnreachableCropAndMovesOn(final GameTestHelper helper) {
+        RoboBuddyGameTests.harvestBlocksAnUnreachableCropAndMovesOn(helper);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void assemblyHonoursBuildAndInteractionPermissions(final GameTestHelper helper) {
+        RoboBuddyGameTests.assemblyHonoursBuildAndInteractionPermissions(helper);
+    }
+
+    @GameTest(maxTicks = 100)
     public void outpacesCopperGolem(final GameTestHelper helper) {
         RoboBuddyGameTests.outpacesCopperGolem(helper);
     }

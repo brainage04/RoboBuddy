@@ -8,16 +8,20 @@ import io.github.brainage04.robobuddy.client.renderer.RobotGlow;
 import io.github.brainage04.robobuddy.client.renderer.RobotRenderState;
 import io.github.brainage04.robobuddy.robot.EnumRobotEmotion;
 import net.minecraft.util.ARGB;
+import net.minecraft.world.item.DyeColor;
 import org.junit.jupiter.api.Test;
 
 class RobotGlowTest {
     private static final int SAMPLE_TICKS = 400;
+    private static final int RGB_MASK = 0xFFFFFF;
+    private static final int ALARM_RED = 0xFF3C28;
 
     private static RobotRenderState state(final EnumRobotEmotion emotion, final float health) {
         final RobotRenderState state = new RobotRenderState();
         state.emotion = emotion;
         state.healthFraction = health;
         state.lowHealth = health <= 0.3F;
+        state.snapPose();
         return state;
     }
 
@@ -59,6 +63,7 @@ class RobotGlowTest {
             for (final float health : new float[] {1.0F, 0.6F, 0.2F, 0.0F}) {
                 final RobotRenderState state = state(emotion, health);
                 state.sleeping = emotion == EnumRobotEmotion.SLEEPY;
+                state.snapPose();
                 for (int tick = 0; tick < SAMPLE_TICKS; tick++) {
                     state.ageInTicks = tick;
                     final float brightness = RobotGlow.heartBrightness(state);
@@ -87,10 +92,79 @@ class RobotGlowTest {
     }
 
     @Test
+    void dyeTintsTheBulbForEveryMoodButTheAlarm() {
+        for (final DyeColor dye : DyeColor.values()) {
+            final int accent = dye.getTextureDiffuseColor() & RGB_MASK;
+            for (final EnumRobotEmotion emotion : EnumRobotEmotion.values()) {
+                final RobotRenderState state = state(emotion, 1.0F);
+                state.dye = dye;
+                final int bulb = RobotGlow.bulbRgb(state) & RGB_MASK;
+                if (emotion == EnumRobotEmotion.COMBAT_ALERT) {
+                    assertEquals(ALARM_RED, bulb, "the alarm stays red for " + dye);
+                } else {
+                    assertEquals(accent, bulb, emotion + " glows " + dye);
+                }
+            }
+        }
+    }
+
+    @Test
+    void dyeTintsTheHeartHalfwayAndLeavesUndyedWhite() {
+        final RobotRenderState plain = state(EnumRobotEmotion.IDLE_BLINK, 1.0F);
+        assertEquals(RGB_MASK, RobotGlow.heartColor(plain) & RGB_MASK);
+        final RobotRenderState dyed = state(EnumRobotEmotion.IDLE_BLINK, 1.0F);
+        dyed.dye = DyeColor.BLUE;
+        final int tint = RobotGlow.heartColor(dyed) & RGB_MASK;
+        assertNotEquals(RGB_MASK, tint);
+        assertTrue(ARGB.blue(tint) > ARGB.red(tint), "a blue dye tints the heart blue");
+        assertTrue(ARGB.red(tint) > ARGB.red(DyeColor.BLUE.getTextureDiffuseColor()));
+    }
+
+    @Test
+    void hurtLedIsDimmerThanIdleAndFlickers() {
+        final RobotRenderState hurt = state(EnumRobotEmotion.HURT, 1.0F);
+        final RobotRenderState idle = state(EnumRobotEmotion.IDLE_BLINK, 1.0F);
+        float hurtTotal = 0.0F;
+        float idleTotal = 0.0F;
+        float min = Float.MAX_VALUE;
+        float max = 0.0F;
+        for (int tick = 0; tick < SAMPLE_TICKS; tick++) {
+            hurt.ageInTicks = tick;
+            idle.ageInTicks = tick;
+            final float brightness = RobotGlow.bulbBrightness(hurt);
+            hurtTotal += brightness;
+            idleTotal += RobotGlow.bulbBrightness(idle);
+            min = Math.min(min, brightness);
+            max = Math.max(max, brightness);
+        }
+        assertTrue(hurtTotal < idleTotal / 2.0F, "hurt " + hurtTotal + " idle " + idleTotal);
+        assertTrue(max - min > 0.2F, "the hurt LED stutters on and off");
+    }
+
+    @Test
+    void bulbColourFadesFromOneMoodToTheNext() {
+        final RobotRenderState state = state(EnumRobotEmotion.IDLE_BLINK, 1.0F);
+        final int idle = RobotGlow.bulbRgb(state);
+        state.emotionWeights[EnumRobotEmotion.IDLE_BLINK.ordinal()] = 0.5F;
+        state.emotionWeights[EnumRobotEmotion.COMBAT_ALERT.ordinal()] = 0.5F;
+        final int mixed = RobotGlow.bulbRgb(state);
+        state.snapPose();
+        state.emotion = EnumRobotEmotion.COMBAT_ALERT;
+        state.snapPose();
+        final int alarm = RobotGlow.bulbRgb(state);
+        assertTrue(
+                Math.abs((ARGB.green(idle) + ARGB.green(alarm)) / 2 - ARGB.green(mixed)) <= 1,
+                "green halfway between the two moods");
+        assertNotEquals(idle, mixed);
+        assertNotEquals(alarm, mixed);
+    }
+
+    @Test
     void faceDimsWhileSleeping() {
         final RobotRenderState awake = state(EnumRobotEmotion.IDLE_BLINK, 1.0F);
         final RobotRenderState asleep = state(EnumRobotEmotion.SLEEPY, 1.0F);
         asleep.sleeping = true;
+        asleep.snapPose();
         assertTrue(
                 ARGB.alpha(RobotGlow.faceColor(asleep)) < ARGB.alpha(RobotGlow.faceColor(awake)));
         assertEquals(255, ARGB.alpha(RobotGlow.faceColor(awake)));

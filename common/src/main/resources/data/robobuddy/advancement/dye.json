@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "id": "minecraft:red_dye", "count": 1 },
+    "title": { "translate": "advancements.robobuddy.dye.title" },
+    "description": { "translate": "advancements.robobuddy.dye.description" },
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "robobuddy:feed",
+  "criteria": {
+    "dyed": { "trigger": "robobuddy:milestone", "conditions": { "milestone": "dyed" } }
+  },
+  "requirements": [ [ "dyed" ] ],
+  "rewards": { "experience": 100 },
+  "sends_telemetry_event": true
+}

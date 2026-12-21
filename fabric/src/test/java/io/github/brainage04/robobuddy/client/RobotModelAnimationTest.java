@@ -36,6 +36,7 @@ class RobotModelAnimationTest {
     }
 
     private void show(final RobotRenderState state) {
+        state.snapPose();
         this.model.setupAnim(state);
     }
 
@@ -208,6 +209,97 @@ class RobotModelAnimationTest {
                 assertTrue(Float.isFinite(this.snapshot()), emotion + " variant " + variant);
             }
         }
+    }
+
+    @Test
+    void postureWeightBlendsTheLegsWithoutASnap() {
+        final int steps = 20;
+        float previousLeg = Float.NaN;
+        float previousHeight = Float.NaN;
+        for (int step = 0; step <= steps; step++) {
+            final RobotRenderState state = this.pose(EnumRobotEmotion.IDLE_BLINK);
+            state.sitWeight = (float) step / steps;
+            this.model.setupAnim(state);
+            if (step > 0) {
+                assertTrue(
+                        Math.abs(this.rightLeg.xRot - previousLeg) < QUARTER_TURN / 5.0F,
+                        "leg moves in small steps, not " + (this.rightLeg.xRot - previousLeg));
+                assertTrue(
+                        Math.abs(this.rig.y - previousHeight) < 1.0F,
+                        "body sinks in small steps, not " + (this.rig.y - previousHeight));
+            }
+            previousLeg = this.rightLeg.xRot;
+            previousHeight = this.rig.y;
+        }
+        assertEquals(-QUARTER_TURN, this.rightLeg.xRot, 1.0E-4F);
+    }
+
+    @Test
+    void carryingBlendsTheArmsWithoutASnap() {
+        final int steps = 20;
+        float previous = Float.NaN;
+        for (int step = 0; step <= steps; step++) {
+            final RobotRenderState state = this.pose(EnumRobotEmotion.IDLE_BLINK);
+            state.carryWeight = (float) step / steps;
+            this.model.setupAnim(state);
+            if (step > 0) {
+                assertTrue(
+                        Math.abs(this.rightArm.xRot - previous) < 0.2F,
+                        "arm moves in small steps, not " + (this.rightArm.xRot - previous));
+            }
+            previous = this.rightArm.xRot;
+        }
+        assertTrue(previous < -1.0F, "the arms end up out in front");
+    }
+
+    @Test
+    void emotionWeightsCrossFadeTheStandingPose() {
+        final RobotRenderState calm = this.pose(EnumRobotEmotion.IDLE_BLINK);
+        this.show(calm);
+        final float calmHead = this.head.xRot;
+        final RobotRenderState half = this.pose(EnumRobotEmotion.IDLE_BLINK);
+        half.snapPose();
+        half.emotionWeights[EnumRobotEmotion.IDLE_BLINK.ordinal()] = 0.5F;
+        half.emotionWeights[EnumRobotEmotion.FOCUSED_WORKING.ordinal()] = 0.5F;
+        this.model.setupAnim(half);
+        final float halfHead = this.head.xRot;
+        final RobotRenderState focused = this.pose(EnumRobotEmotion.FOCUSED_WORKING);
+        this.show(focused);
+        final float focusedHead = this.head.xRot;
+        assertTrue(calmHead < halfHead && halfHead < focusedHead, "head tips by the weight");
+        assertEquals((calmHead + focusedHead) / 2.0F, halfHead, 1.0E-4F);
+    }
+
+    @Test
+    void hurtFaceBowsTheHeadClutchesTheArmsAndTrembles() {
+        final RobotRenderState calm = this.pose(EnumRobotEmotion.IDLE_BLINK);
+        this.show(calm);
+        final float calmHead = this.head.xRot;
+        final float calmBody = this.body.xRot;
+        final float calmHeight = this.rig.y;
+        float lowest = Float.MAX_VALUE;
+        float highest = -Float.MAX_VALUE;
+        for (int tick = 0; tick < 30; tick++) {
+            final RobotRenderState hurt = this.pose(EnumRobotEmotion.HURT);
+            hurt.ageInTicks = IDLE_CYCLE / 2.0F + tick;
+            this.show(hurt);
+            assertTrue(this.head.xRot > calmHead + 0.3F, "head bowed");
+            assertTrue(this.body.xRot > calmBody + 0.15F, "back hunched");
+            assertTrue(this.rig.y > calmHeight, "sunk lower");
+            assertTrue(this.rightArm.zRot < 0.0F && this.leftArm.zRot > 0.0F, "arms drawn in");
+            lowest = Math.min(lowest, this.body.zRot);
+            highest = Math.max(highest, this.body.zRot);
+        }
+        assertTrue(highest - lowest > 0.05F, "the body trembles, range " + (highest - lowest));
+    }
+
+    @Test
+    void hurtShowsItsOwnFaceAndACrackedHeart() {
+        final RobotRenderState hurt = this.pose(EnumRobotEmotion.HURT);
+        this.show(hurt);
+        assertTrue(this.head.getChild("face_hurt").visible);
+        assertFalse(this.body.getChild("heart").visible);
+        assertTrue(this.body.getChild("heart_low").visible);
     }
 
     private float snapshot() {

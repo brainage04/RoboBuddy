@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": { "trigger": "minecraft:recipe_unlocked", "conditions": { "recipe": "robobuddy:repair_robot_core" } },
+    "got_damaged_robot_core": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "robobuddy:damaged_robot_core" } ] } },
+    "got_repair_material": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "#robobuddy:robot_repair_materials" } ] } }
+  },
+  "requirements": [
+    [ "has_the_recipe", "got_damaged_robot_core" ],
+    [ "has_the_recipe", "got_repair_material" ]
+  ],
+  "rewards": { "recipes": [ "robobuddy:repair_robot_core" ] }
+}

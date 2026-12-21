@@ -7,7 +7,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
-/** Turns a Damaged Robot Core back into a Robot Core that keeps its name and mode. */
+/** Turns a Damaged Robot Core back into a Robot Core that keeps its name, mode and dye. */
 public final class RobotCoreRepair {
     /** Ingots one repair takes; the crafting recipe asks for the same count. */
     public static final int MATERIAL_COUNT = 2;
@@ -29,6 +29,7 @@ public final class RobotCoreRepair {
         final ItemStack core = new ItemStack(ModItems.ROBOT_CORE);
         core.set(DataComponents.CUSTOM_NAME, damaged.get(DataComponents.CUSTOM_NAME));
         core.set(ModComponents.ROBOT_MODE, damaged.get(ModComponents.ROBOT_MODE));
+        core.set(ModComponents.ROBOT_DYE, damaged.get(ModComponents.ROBOT_DYE));
         return core;
     }
 }

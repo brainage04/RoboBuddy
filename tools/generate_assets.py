@@ -148,6 +148,7 @@ FACE_CELLS = {
     "eating_ore": (10, 15),
     "idle": (20, 15),
     "idle_blink": (30, 15),
+    "hurt": (40, 15),
 }
 
 HEART_ROWS = [
@@ -239,6 +240,14 @@ FACE_ROWS = {
         ".C.....C.",
         ".AAAAAAA.",
         "..AAAAA..",
+    ],
+    "hurt": [
+        "...c.c...",
+        ".cc...cc.",
+        ".cBc.cBc.",
+        ".B.....B.",
+        "...AAA...",
+        "..A...A..",
     ],
 }
 
