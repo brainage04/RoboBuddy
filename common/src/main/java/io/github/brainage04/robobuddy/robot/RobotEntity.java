@@ -150,6 +150,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     private int eatTicks;
     private int happyTicks;
     private int curiousTicks;
+    private EnumRobotEmotion expressed = EnumRobotEmotion.IDLE_BLINK;
+    private int expressedTicks;
     private int stayTicks;
 
     public RobotEntity(
@@ -307,7 +309,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         if (!this.isOwnedBy(player)) {
             return super.mobInteract(player, hand);
         }
-        final float healAmount = RobotHealing.amount(held);
+        final float healAmount = RobotHealing.amount(held.getItem());
         if (healAmount > 0.0F && this.getHealth() < this.getMaxHealth()) {
             if (!this.level().isClientSide()) {
                 this.absorb(player, hand, held, healAmount);
@@ -515,7 +517,17 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         return this.getHealth() <= this.getMaxHealth() * LOW_HEALTH_FRACTION;
     }
 
+    /** Shows {@code emotion} for {@code ticks}, whatever the companion is doing. */
+    public void express(final @NotNull EnumRobotEmotion emotion, final int ticks) {
+        this.expressed = emotion;
+        this.expressedTicks = ticks;
+    }
+
     private @NotNull EnumRobotEmotion computeEmotion() {
+        if (this.expressedTicks > 0) {
+            this.expressedTicks--;
+            return this.expressed;
+        }
         if (this.eatTicks > 0) {
             return EnumRobotEmotion.EATING_ORE;
         }

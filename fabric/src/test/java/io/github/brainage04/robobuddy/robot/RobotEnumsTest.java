@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.mojang.serialization.JsonOps;
 import com.google.gson.JsonPrimitive;
+import com.mojang.serialization.JsonOps;
 import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -22,7 +22,8 @@ class RobotEnumsTest {
     void modeByIdWrapsAndRoundTripsThroughItsCodec() {
         assertEquals(EnumRobotMode.FOLLOW, EnumRobotMode.byId(EnumRobotMode.values().length));
         for (final EnumRobotMode mode : EnumRobotMode.values()) {
-            final var encoded = EnumRobotMode.CODEC.encodeStart(JsonOps.INSTANCE, mode).getOrThrow();
+            final var encoded =
+                    EnumRobotMode.CODEC.encodeStart(JsonOps.INSTANCE, mode).getOrThrow();
             assertEquals(new JsonPrimitive(mode.getSerializedName()), encoded);
             assertEquals(mode, EnumRobotMode.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
         }

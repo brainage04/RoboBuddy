@@ -34,7 +34,8 @@ class RobotAssetsTest {
         }
     }
 
-    private static int lit(final BufferedImage image, final int x0, final int y0, final int w, final int h) {
+    private static int lit(
+            final BufferedImage image, final int x0, final int y0, final int w, final int h) {
         int count = 0;
         for (int y = y0; y < y0 + h; y++) {
             for (int x = x0; x < x0 + w; x++) {
@@ -69,7 +70,10 @@ class RobotAssetsTest {
     void everyEmotionHasItsOwnLitFaceCell() throws IOException {
         final BufferedImage glow = load("entity/robot_glow.png");
         final Map<String, int[]> cells = RobotModel.faceCells();
-        assertEquals(EnumRobotEmotion.values().length + 1, cells.size(), "one cell per emotion plus the blink frame");
+        assertEquals(
+                EnumRobotEmotion.values().length + 1,
+                cells.size(),
+                "one cell per emotion plus the blink frame");
         final List<String> signatures = new ArrayList<>();
         for (final Map.Entry<String, int[]> cell : cells.entrySet()) {
             final int[] at = cell.getValue();
@@ -85,7 +89,8 @@ class RobotAssetsTest {
     @Test
     void heartAndBulbAreLit() throws IOException {
         final BufferedImage glow = load("entity/robot_glow.png");
-        assertTrue(lit(glow, HEART_CELL[0], HEART_CELL[1], HEART_WIDTH, HEART_HEIGHT) > HEART_WIDTH);
+        assertTrue(
+                lit(glow, HEART_CELL[0], HEART_CELL[1], HEART_WIDTH, HEART_HEIGHT) > HEART_WIDTH);
         assertTrue(lit(glow, HEART_LOW_CELL[0], HEART_LOW_CELL[1], HEART_WIDTH, HEART_HEIGHT) > 0);
         assertEquals(
                 BULB_FACE_SIZE * BULB_FACE_SIZE,

@@ -2,7 +2,6 @@ package io.github.brainage04.robobuddy.robot;
 
 import java.util.Map;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** Ores, ingots and gems the companion absorbs to heal, and the health each one restores. */
@@ -25,8 +24,8 @@ public final class RobotHealing {
 
     private RobotHealing() {}
 
-    /** Health restored by one item of {@code stack}, or 0 when the companion cannot absorb it. */
-    public static float amount(final ItemStack stack) {
-        return HEAL_AMOUNTS.getOrDefault(stack.getItem(), 0.0F);
+    /** Health restored by one {@code item}, or 0 when the companion cannot absorb it. */
+    public static float amount(final Item item) {
+        return HEAL_AMOUNTS.getOrDefault(item, 0.0F);
     }
 }

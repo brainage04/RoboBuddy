@@ -62,7 +62,9 @@ class RobotGlowTest {
                 for (int tick = 0; tick < SAMPLE_TICKS; tick++) {
                     state.ageInTicks = tick;
                     final float brightness = RobotGlow.heartBrightness(state);
-                    assertTrue(brightness >= -0.001F && brightness <= 1.5F, emotion + " " + brightness);
+                    assertTrue(
+                            brightness >= -0.001F && brightness <= 1.5F,
+                            emotion + " " + brightness);
                     assertTrue(
                             RobotGlow.bulbBrightness(state) >= -0.001F
                                     && RobotGlow.bulbBrightness(state) <= 1.5F);
@@ -89,7 +91,8 @@ class RobotGlowTest {
         final RobotRenderState awake = state(EnumRobotEmotion.IDLE_BLINK, 1.0F);
         final RobotRenderState asleep = state(EnumRobotEmotion.SLEEPY, 1.0F);
         asleep.sleeping = true;
-        assertTrue(ARGB.alpha(RobotGlow.faceColor(asleep)) < ARGB.alpha(RobotGlow.faceColor(awake)));
+        assertTrue(
+                ARGB.alpha(RobotGlow.faceColor(asleep)) < ARGB.alpha(RobotGlow.faceColor(awake)));
         assertEquals(255, ARGB.alpha(RobotGlow.faceColor(awake)));
     }
 }

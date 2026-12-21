@@ -52,13 +52,15 @@ class RobotModelAnimationTest {
     @Test
     void exactlyOneFaceShowsAndItMatchesTheEmotion() {
         for (final EnumRobotEmotion emotion : EnumRobotEmotion.values()) {
-            final RobotRenderState state = pose(emotion);
+            final RobotRenderState state = this.pose(emotion);
             state.ageInTicks = 40.0F;
             this.show(state);
             assertEquals(1, this.visibleFaces(), emotion + " must show exactly one face");
             final String expected =
                     emotion == EnumRobotEmotion.IDLE_BLINK ? "idle" : emotion.texturePart();
-            assertTrue(this.head.getChild("face_" + expected).visible, emotion + " shows face_" + expected);
+            assertTrue(
+                    this.head.getChild("face_" + expected).visible,
+                    emotion + " shows face_" + expected);
         }
     }
 
@@ -67,7 +69,7 @@ class RobotModelAnimationTest {
         int closed = 0;
         final int period = 80;
         for (int tick = 0; tick < period; tick++) {
-            final RobotRenderState state = pose(EnumRobotEmotion.IDLE_BLINK);
+            final RobotRenderState state = this.pose(EnumRobotEmotion.IDLE_BLINK);
             state.ageInTicks = tick;
             this.show(state);
             if (this.head.getChild("face_idle_blink").visible) {
@@ -79,7 +81,7 @@ class RobotModelAnimationTest {
 
     @Test
     void lowHealthSwapsTheChestHeart() {
-        final RobotRenderState state = pose(EnumRobotEmotion.WORRIED_LOW_HP);
+        final RobotRenderState state = this.pose(EnumRobotEmotion.WORRIED_LOW_HP);
         this.show(state);
         assertTrue(this.body.getChild("heart").visible);
         state.lowHealth = true;
@@ -90,19 +92,21 @@ class RobotModelAnimationTest {
 
     @Test
     void legsSwingInOppositionWhileWalking() {
-        final RobotRenderState state = pose(EnumRobotEmotion.IDLE_BLINK);
+        final RobotRenderState state = this.pose(EnumRobotEmotion.IDLE_BLINK);
         state.walkAnimationSpeed = SPEED;
         for (int step = 1; step < 10; step++) {
             state.walkAnimationPos = step * 0.7F;
             this.show(state);
-            assertTrue(this.rightLeg.xRot * this.leftLeg.xRot <= 0.0F, "legs swing against each other");
+            assertTrue(
+                    this.rightLeg.xRot * this.leftLeg.xRot <= 0.0F,
+                    "legs swing against each other");
             assertTrue(this.rightArm.xRot * this.rightLeg.xRot <= 0.0F, "arms swing against legs");
         }
     }
 
     @Test
     void carriedItemsPutBothArmsOut() {
-        final RobotRenderState state = pose(EnumRobotEmotion.FOCUSED_WORKING);
+        final RobotRenderState state = this.pose(EnumRobotEmotion.FOCUSED_WORKING);
         state.carrying = true;
         this.show(state);
         assertTrue(this.rightArm.xRot < -1.0F && this.leftArm.xRot < -1.0F);
@@ -110,16 +114,18 @@ class RobotModelAnimationTest {
 
     @Test
     void sleepingLaysTheRobotOnItsBack() {
-        final RobotRenderState state = pose(EnumRobotEmotion.SLEEPY);
+        final RobotRenderState state = this.pose(EnumRobotEmotion.SLEEPY);
         state.sleeping = true;
         this.show(state);
         assertEquals(-QUARTER_TURN, this.rig.xRot, 1.0E-4F);
-        assertTrue(this.rig.y < this.root.getChild("rig").getInitialPose().y(), "lying robot rests on the ground");
+        assertTrue(
+                this.rig.y < this.root.getChild("rig").getInitialPose().y(),
+                "lying robot rests on the ground");
     }
 
     @Test
     void sittingCrouchesWithLegsForward() {
-        final RobotRenderState state = pose(EnumRobotEmotion.IDLE_BLINK);
+        final RobotRenderState state = this.pose(EnumRobotEmotion.IDLE_BLINK);
         state.sitting = true;
         this.show(state);
         assertEquals(-QUARTER_TURN, this.rightLeg.xRot, 1.0E-4F);
@@ -129,14 +135,14 @@ class RobotModelAnimationTest {
     @Test
     void eachActionMovesTheModelAndEndsCleanly() {
         for (final EnumRobotAction action : EnumRobotAction.values()) {
-            final RobotRenderState idle = pose(EnumRobotEmotion.IDLE_BLINK);
+            final RobotRenderState idle = this.pose(EnumRobotEmotion.IDLE_BLINK);
             this.show(idle);
             final float baseline = this.snapshot();
-            final RobotRenderState acting = pose(EnumRobotEmotion.IDLE_BLINK);
+            final RobotRenderState acting = this.pose(EnumRobotEmotion.IDLE_BLINK);
             acting.actionSeconds[action.ordinal()] = action.durationSeconds() / 2.0F;
             this.show(acting);
             assertNotEquals(baseline, this.snapshot(), action + " must change the pose");
-            final RobotRenderState finished = pose(EnumRobotEmotion.IDLE_BLINK);
+            final RobotRenderState finished = this.pose(EnumRobotEmotion.IDLE_BLINK);
             finished.actionSeconds[action.ordinal()] = action.durationSeconds() * 2.0F;
             this.show(finished);
             assertEquals(baseline, this.snapshot(), 1.0E-5F, action + " must end");
@@ -145,15 +151,16 @@ class RobotModelAnimationTest {
 
     @Test
     void waveRaisesTheRightArmOverTheHead() {
-        final RobotRenderState state = pose(EnumRobotEmotion.HAPPY);
-        state.actionSeconds[EnumRobotAction.WAVE.ordinal()] = EnumRobotAction.WAVE.durationSeconds() / 2.0F;
+        final RobotRenderState state = this.pose(EnumRobotEmotion.HAPPY);
+        state.actionSeconds[EnumRobotAction.WAVE.ordinal()] =
+                EnumRobotAction.WAVE.durationSeconds() / 2.0F;
         this.show(state);
         assertTrue(this.rightArm.zRot > QUARTER_TURN);
     }
 
     @Test
     void attackLungesForward() {
-        final RobotRenderState state = pose(EnumRobotEmotion.COMBAT_ALERT);
+        final RobotRenderState state = this.pose(EnumRobotEmotion.COMBAT_ALERT);
         state.swingAnimation = 0.5F;
         this.show(state);
         assertTrue(this.rig.z < 0.0F && this.rightArm.xRot < -1.5F && this.body.xRot > 0.3F);
@@ -161,7 +168,7 @@ class RobotModelAnimationTest {
 
     @Test
     void hurtRecoilsBackwards() {
-        final RobotRenderState state = pose(EnumRobotEmotion.IDLE_BLINK);
+        final RobotRenderState state = this.pose(EnumRobotEmotion.IDLE_BLINK);
         this.show(state);
         final float calm = this.body.xRot;
         state.hurt = 1.0F;
@@ -175,21 +182,23 @@ class RobotModelAnimationTest {
         boolean looked = false;
         boolean stretched = false;
         for (int tick = 0; tick < IDLE_CYCLE; tick++) {
-            final RobotRenderState state = pose(EnumRobotEmotion.IDLE_BLINK);
+            final RobotRenderState state = this.pose(EnumRobotEmotion.IDLE_BLINK);
             state.ageInTicks = tick;
             this.show(state);
             tilted |= Math.abs(this.head.zRot) > 0.3F;
             looked |= Math.abs(this.head.yRot) > 0.3F;
             stretched |= this.rightArm.xRot < -2.0F;
         }
-        assertTrue(tilted && looked && stretched, "tilt " + tilted + " look " + looked + " stretch " + stretched);
+        assertTrue(
+                tilted && looked && stretched,
+                "tilt " + tilted + " look " + looked + " stretch " + stretched);
     }
 
     @Test
     void everyStateProducesFinitePoses() {
         for (final EnumRobotEmotion emotion : EnumRobotEmotion.values()) {
             for (int variant = 0; variant < 3; variant++) {
-                final RobotRenderState state = pose(emotion);
+                final RobotRenderState state = this.pose(emotion);
                 state.sleeping = variant == 1;
                 state.sitting = variant == 2;
                 state.walkAnimationSpeed = SPEED;
@@ -204,8 +213,22 @@ class RobotModelAnimationTest {
     private float snapshot() {
         float total = 0.0F;
         for (final ModelPart part :
-                new ModelPart[] {this.rig, this.body, this.head, this.rightArm, this.leftArm, this.rightLeg, this.leftLeg}) {
-            total += part.x + part.y + part.z + part.xRot * 3.0F + part.yRot * 5.0F + part.zRot * 7.0F;
+                new ModelPart[] {
+                    this.rig,
+                    this.body,
+                    this.head,
+                    this.rightArm,
+                    this.leftArm,
+                    this.rightLeg,
+                    this.leftLeg
+                }) {
+            total +=
+                    part.x
+                            + part.y
+                            + part.z
+                            + part.xRot * 3.0F
+                            + part.yRot * 5.0F
+                            + part.zRot * 7.0F;
         }
         return total;
     }

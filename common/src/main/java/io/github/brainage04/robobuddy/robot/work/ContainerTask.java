@@ -8,8 +8,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Walks to a container, opens it, moves items at the half-way mark and closes it. The whole visit
- * takes {@value WorkContext#CONTAINER_INTERACT_TICKS} ticks, where the vanilla Copper Golem takes 60
- * (TransportItemsBetweenContainers.TARGET_INTERACTION_TIME).
+ * takes {@value WorkContext#CONTAINER_INTERACT_TICKS} ticks, where the vanilla Copper Golem takes
+ * 60 (TransportItemsBetweenContainers.TARGET_INTERACTION_TIME).
  */
 abstract class ContainerTask extends WorkTask {
     private static final int TRANSFER_TICK = WorkContext.CONTAINER_INTERACT_TICKS / 2;

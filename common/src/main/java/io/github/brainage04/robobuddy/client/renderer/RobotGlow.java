@@ -30,10 +30,8 @@ public final class RobotGlow {
     private static final float HEART_DIM_RANGE = 0.3F;
     private static final Wave HEART_SLEEPING = new Wave(0.06F, 0.2F);
     private static final float HEART_SLEEPING_BASE = 0.4F;
-    private static final float HEART_LOW_BRIGHTNESS = 0.7F;
-    private static final float HEART_LOW_FLOOR = 0.35F;
-    private static final float HEART_LOW_HEALTH_GAIN = 2.0F;
-    private static final float HEART_LOW_OFF = 0.18F;
+    private static final float HEART_LOW_BRIGHTNESS = 0.8F;
+    private static final float HEART_LOW_OFF = 0.12F;
 
     private static final float BULB_ALERT_ON = 1.0F;
     private static final float BULB_ALERT_OFF = 0.35F;
@@ -77,11 +75,7 @@ public final class RobotGlow {
             return HEART_SLEEPING_BASE + HEART_SLEEPING.at(t);
         }
         if (state.lowHealth) {
-            return flicker(t)
-                    ? HEART_LOW_BRIGHTNESS
-                            * Math.max(
-                                    HEART_LOW_FLOOR, state.healthFraction * HEART_LOW_HEALTH_GAIN)
-                    : HEART_LOW_OFF;
+            return flicker(t) ? HEART_LOW_BRIGHTNESS : HEART_LOW_OFF;
         }
         final boolean excited =
                 state.emotion == EnumRobotEmotion.HAPPY

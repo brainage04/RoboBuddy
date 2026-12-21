@@ -49,6 +49,11 @@ public class RoboBuddyGameTest {
         RoboBuddyGameTests.creepersAndOwnerSafety(helper);
     }
 
+    @GameTest(maxTicks = 100)
+    public void sortingRules(final GameTestHelper helper) {
+        RoboBuddyGameTests.sortingRules(helper);
+    }
+
     @GameTest(maxTicks = 400)
     public void sortsSeveralItemTypes(final GameTestHelper helper) {
         RoboBuddyGameTests.sortsSeveralItemTypes(helper);
