@@ -1,5 +1,6 @@
 package io.github.brainage04.robobuddy;
 
+import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.robobuddy.client.RoboBuddyClient;
 import io.github.brainage04.robobuddy.registry.ModBlocks;
@@ -94,6 +95,7 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                                     }
                                     return null;
                                 }));
+        ClientGameTestRecorder.startRecording(context);
         try (TestSingleplayerContext world =
                 context.worldBuilder()
                         .setUseConsistentSettings(false)

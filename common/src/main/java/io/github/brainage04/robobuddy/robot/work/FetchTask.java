@@ -46,9 +46,16 @@ public final class FetchTask extends ContainerTask {
             if (stack.isEmpty() || !this.hasDestination(stack)) {
                 continue;
             }
-            final ItemStack rest = pouch.addItem(stack.copy());
-            moved |= rest.getCount() != stack.getCount();
-            source.setItem(slot, rest);
+            final ContainerTarget destination =
+                    this.context.matchingDestination(stack, this.destinations);
+            final int room = SortingRules.capacity(stack, destination.container());
+            final ItemStack wanted = stack.copyWithCount(Math.min(stack.getCount(), room));
+            final ItemStack rest = pouch.addItem(wanted.copy());
+            final int taken = wanted.getCount() - rest.getCount();
+            if (taken > 0) {
+                source.removeItem(slot, taken);
+                moved = true;
+            }
         }
         source.setChanged();
         return moved;

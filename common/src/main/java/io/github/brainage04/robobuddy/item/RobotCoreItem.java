@@ -28,6 +28,10 @@ public final class RobotCoreItem extends BlockItem {
                 || !level.getBlockState(chassisPos.above()).canBeReplaced()) {
             return super.useOn(context);
         }
+        final var player = context.getPlayer();
+        if (player != null && (!player.mayBuild() || !level.mayInteract(player, chassisPos))) {
+            return InteractionResult.FAIL;
+        }
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
