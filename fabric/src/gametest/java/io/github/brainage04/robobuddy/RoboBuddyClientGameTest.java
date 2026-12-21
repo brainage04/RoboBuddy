@@ -390,7 +390,8 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
         this.clearRobots(world);
     }
 
-    private void workShots(final ClientGameTestContext context, final TestSingleplayerContext world) {
+    private void workShots(
+            final ClientGameTestContext context, final TestSingleplayerContext world) {
         final int ground = this.stage.getY();
         final BlockPos planksChest = new BlockPos(4, ground, -2);
         world.getServer()
@@ -400,7 +401,10 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                             this.placeChest(
                                     level,
                                     new BlockPos(-4, ground, -2),
-                                    Blocks.COPPER_CHEST.weathering().unaffected().defaultBlockState(),
+                                    Blocks.COPPER_CHEST
+                                            .weathering()
+                                            .unaffected()
+                                            .defaultBlockState(),
                                     new ItemStack(Items.OAK_PLANKS, WORK_PLANKS),
                                     new ItemStack(Items.COBBLESTONE, WORK_STONE));
                             this.placeChest(
@@ -430,10 +434,12 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                         .computeOnServer(
                                 server ->
                                         ((ChestBlockEntity)
-                                                        server.overworld().getBlockEntity(planksChest))
+                                                        server.overworld()
+                                                                .getBlockEntity(planksChest))
                                                 .countItem(Items.OAK_PLANKS));
         if (planks <= 1) {
-            throw new AssertionError("The Work-mode companion sorted nothing: planks chest holds " + planks);
+            throw new AssertionError(
+                    "The Work-mode companion sorted nothing: planks chest holds " + planks);
         }
         this.clearRobots(world);
     }
