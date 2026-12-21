@@ -17,11 +17,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
-import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -94,9 +94,11 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
         }
     }
 
-    // ---- stage -----------------------------------------------------------------------------------------------
+    // ---- stage
+    // -----------------------------------------------------------------------------------------------
 
-    private void buildStage(final ClientGameTestContext context, final TestSingleplayerContext world) {
+    private void buildStage(
+            final ClientGameTestContext context, final TestSingleplayerContext world) {
         world.getServer().runCommand("tp @a 0 200 0");
         context.waitTicks(SETTLE_TICKS);
         final int ground =
@@ -104,7 +106,10 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                         .computeOnServer(
                                 server ->
                                         server.overworld()
-                                                .getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 0, 0));
+                                                .getHeight(
+                                                        Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                                                        0,
+                                                        0));
         this.stage = new BlockPos(0, ground, 0);
         world.getServer()
                 .runCommand(
@@ -149,7 +154,10 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
     }
 
     private void shot(
-            final ClientGameTestContext context, final String name, final int width, final int height) {
+            final ClientGameTestContext context,
+            final String name,
+            final int width,
+            final int height) {
         context.takeScreenshot(
                 TestScreenshotOptions.of(name)
                         .disableCounterPrefix()
@@ -182,15 +190,21 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
         world.getServer().runCommand("kill @e[type=minecraft:item]");
     }
 
-    // ---- shots -----------------------------------------------------------------------------------------------
+    // ---- shots
+    // -----------------------------------------------------------------------------------------------
 
-    private void faceGallery(final ClientGameTestContext context, final TestSingleplayerContext world) {
+    private void faceGallery(
+            final ClientGameTestContext context, final TestSingleplayerContext world) {
         final EnumRobotEmotion[] faces = EnumRobotEmotion.values();
         final List<RobotEntity> robots = new ArrayList<>();
         final double spacing = 1.2;
         for (int i = 0; i < faces.length; i++) {
             final RobotEntity robot =
-                    this.summon(world, (i - (faces.length - 1) / 2.0) * spacing, 0.0, EnumRobotMode.FOLLOW);
+                    this.summon(
+                            world,
+                            (i - (faces.length - 1) / 2.0) * spacing,
+                            0.0,
+                            EnumRobotMode.FOLLOW);
             robots.add(robot);
             final EnumRobotEmotion face = faces[i];
             world.getServer().runOnServer(server -> robot.express(face, FOREVER_TICKS));
@@ -292,7 +306,8 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                                     ModBlocks.ROBOT_CORE
                                             .defaultBlockState()
                                             .setValue(
-                                                    net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
+                                                    net.minecraft.world.level.block
+                                                            .HorizontalDirectionalBlock.FACING,
                                                     Direction.SOUTH),
                                     3);
                         });
@@ -304,14 +319,19 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                         server -> {
                             final ServerLevel level = server.overworld();
                             RobotAssembly.assemble(
-                                    level, chassis, Direction.SOUTH, null, new ItemStack(ModItems.ROBOT_CORE));
+                                    level,
+                                    chassis,
+                                    Direction.SOUTH,
+                                    null,
+                                    new ItemStack(ModItems.ROBOT_CORE));
                         });
         context.waitTicks(POSE_TICKS);
         this.shot(context, "assembly_robot_appears", SHOT_SIZE, SHOT_SIZE);
         this.clearRobots(world);
     }
 
-    private void workShots(final ClientGameTestContext context, final TestSingleplayerContext world) {
+    private void workShots(
+            final ClientGameTestContext context, final TestSingleplayerContext world) {
         // a copper input chest, two sorted chests and a companion carrying between them
         final int ground = this.stage.getY();
         world.getServer()
@@ -321,7 +341,10 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                             this.placeChest(
                                     level,
                                     new BlockPos(-4, ground, -2),
-                                    Blocks.COPPER_CHEST.weathering().unaffected().defaultBlockState(),
+                                    Blocks.COPPER_CHEST
+                                            .weathering()
+                                            .unaffected()
+                                            .defaultBlockState(),
                                     new ItemStack(Items.OAK_PLANKS, 40),
                                     new ItemStack(Items.COBBLESTONE, 64),
                                     new ItemStack(Items.BIRCH_PLANKS, 10));
@@ -340,7 +363,10 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
         world.getServer().runOnServer(server -> robot.setNoAi(false));
         this.camera(world, 0.0, -3.0, 9.0, WIDE_FOV, context);
         world.getServer()
-                .waitFor(server -> !robot.getMainHandItem().isEmpty() && robot.getMainHandItem().getCount() > 0);
+                .waitFor(
+                        server ->
+                                !robot.getMainHandItem().isEmpty()
+                                        && robot.getMainHandItem().getCount() > 0);
         this.shot(context, "work_carrying_between_chests", WIDE_WIDTH, WIDE_HEIGHT);
         context.waitTicks(SORT_WAIT_TICKS);
         this.shot(context, "work_sorted", WIDE_WIDTH, WIDE_HEIGHT);

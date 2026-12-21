@@ -190,7 +190,8 @@ public final class RoboBuddyGameTests {
             helper.assertTrue(
                     "Bolt".equals(robot.getCustomName().getString()),
                     "The core's name carries over");
-            helper.assertTrue(robot.getMode() == EnumRobotMode.WORK, "The core's mode carries over");
+            helper.assertTrue(
+                    robot.getMode() == EnumRobotMode.WORK, "The core's mode carries over");
         }
         helper.succeed();
     }
@@ -256,7 +257,8 @@ public final class RoboBuddyGameTests {
                 robot.mobInteract(stranger, InteractionHand.MAIN_HAND)
                         != InteractionResult.SUCCESS_SERVER,
                 "A stranger cannot give orders");
-        helper.assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "A stranger leaves the mode alone");
+        helper.assertTrue(
+                robot.getMode() == EnumRobotMode.FOLLOW, "A stranger leaves the mode alone");
 
         robot.mobInteract(owner, InteractionHand.MAIN_HAND);
         helper.assertTrue(robot.getMode() == EnumRobotMode.STAY, "Follow -> Stay");
@@ -272,7 +274,8 @@ public final class RoboBuddyGameTests {
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
         owner.setShiftKeyDown(true);
         robot.mobInteract(owner, InteractionHand.MAIN_HAND);
-        helper.assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "Sneak + right-click cycles too");
+        helper.assertTrue(
+                robot.getMode() == EnumRobotMode.FOLLOW, "Sneak + right-click cycles too");
         helper.succeed();
     }
 
@@ -309,7 +312,8 @@ public final class RoboBuddyGameTests {
         final ItemStack spare = new ItemStack(Items.DIAMOND, 2);
         owner.setItemInHand(InteractionHand.MAIN_HAND, spare);
         robot.mobInteract(owner, InteractionHand.MAIN_HAND);
-        helper.assertTrue(spare.getCount() == 2, "A healthy companion keeps the ore in the player's hand");
+        helper.assertTrue(
+                spare.getCount() == 2, "A healthy companion keeps the ore in the player's hand");
         helper.assertTrue(
                 robot.getMode() == EnumRobotMode.FOLLOW,
                 "Offering ore at full health does not change mode");
@@ -362,7 +366,8 @@ public final class RoboBuddyGameTests {
         final Creeper far = helper.spawn(EntityTypes.CREEPER, new BlockPos(7, 1, 7));
         near.teleportTo(owner.getX(), owner.getY(), owner.getZ());
         far.teleportTo(owner.getX() + 20, owner.getY(), owner.getZ());
-        helper.assertTrue(!robot.wantsToAttack(near, owner), "Never charge a creeper beside the owner");
+        helper.assertTrue(
+                !robot.wantsToAttack(near, owner), "Never charge a creeper beside the owner");
         helper.assertTrue(robot.wantsToAttack(far, owner), "A distant creeper is fair game");
         helper.succeed();
     }
@@ -373,7 +378,8 @@ public final class RoboBuddyGameTests {
     public static void sortingRules(final GameTestHelper helper) {
         final SimpleContainer chest = new SimpleContainer(2);
         chest.setItem(0, new ItemStack(Items.OAK_PLANKS));
-        helper.assertTrue(SortingRules.matches(new ItemStack(Items.OAK_PLANKS), chest), "same item");
+        helper.assertTrue(
+                SortingRules.matches(new ItemStack(Items.OAK_PLANKS), chest), "same item");
         helper.assertTrue(
                 SortingRules.matches(new ItemStack(Items.BIRCH_PLANKS), chest),
                 "planks share the planks tag");
@@ -740,7 +746,8 @@ public final class RoboBuddyGameTests {
         helper.runAfterDelay(
                 SLEEP_WAIT_TICKS,
                 () -> {
-                    helper.assertTrue(robot.isRobotSleeping(), "A companion left in Stay powers down");
+                    helper.assertTrue(
+                            robot.isRobotSleeping(), "A companion left in Stay powers down");
                     helper.assertTrue(
                             robot.getEmotion() == EnumRobotEmotion.SLEEPY,
                             "Sleeping shows the sleepy face");
