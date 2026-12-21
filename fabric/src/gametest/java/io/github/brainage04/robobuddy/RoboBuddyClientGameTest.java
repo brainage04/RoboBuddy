@@ -411,7 +411,25 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                                                         + " home "
                                                         + robot.getHomePos()
                                                         + " noAi "
-                                                        + robot.isNoAi()));
+                                                        + robot.isNoAi()
+                                                        + " effectiveAi "
+                                                        + robot.isEffectiveAi()
+                                                        + " alive "
+                                                        + robot.isAlive()
+                                                        + " ticks "
+                                                        + robot.tickCount
+                                                        + " ticking "
+                                                        + server.overworld()
+                                                                .isPositionEntityTicking(
+                                                                        robot.blockPosition())
+                                                        + " chests "
+                                                        + io.github.brainage04.robobuddy.robot
+                                                                .work.ContainerScanner.scan(
+                                                                        server.overworld(),
+                                                                        robot.blockPosition(),
+                                                                        12,
+                                                                        5)
+                                                                .size()));
         this.shot(context, "work_carrying_between_chests", WIDE_WIDTH, WIDE_HEIGHT);
         context.waitTicks(SORT_WAIT_TICKS);
         this.shot(context, "work_sorted", WIDE_WIDTH, WIDE_HEIGHT);
