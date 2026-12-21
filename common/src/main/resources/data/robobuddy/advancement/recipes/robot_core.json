@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_the_recipe": { "trigger": "minecraft:recipe_unlocked", "conditions": { "recipe": "robobuddy:robot_core" } },
+    "has_the_recipe": { "trigger": "minecraft:recipe_unlocked", "conditions": { "recipes": "robobuddy:robot_core" } },
     "got_amethyst_shard": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "minecraft:amethyst_shard" } ] } },
     "got_redstone_block": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "minecraft:redstone_block" } ] } },
     "got_iron_block": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "minecraft:iron_block" } ] } },

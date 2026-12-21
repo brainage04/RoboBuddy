@@ -13,7 +13,7 @@
       "trigger": "minecraft:summoned_entity",
       "conditions": {
         "entity": {
-          "condition": "minecraft:entity_properties",
+          "type": "minecraft:entity_properties",
           "entity": "this",
           "predicate": { "minecraft:entity_type": "robobuddy:robot" }
         }

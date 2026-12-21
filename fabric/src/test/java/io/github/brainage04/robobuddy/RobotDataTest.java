@@ -102,7 +102,7 @@ class RobotDataTest {
                 "robobuddy:robot_core",
                 criteria.getAsJsonObject(HAS_THE_RECIPE)
                         .getAsJsonObject("conditions")
-                        .get("recipe")
+                        .get("recipes")
                         .getAsString());
     }
 
