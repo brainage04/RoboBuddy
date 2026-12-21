@@ -1,6 +1,7 @@
 package io.github.brainage04.robobuddy.registry;
 
 import io.github.brainage04.robobuddy.RoboBuddy;
+import io.github.brainage04.robobuddy.item.DamagedCoreResistance;
 import io.github.brainage04.robobuddy.item.RobotCoreItem;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -8,7 +9,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.component.DamageResistant;
 
 public final class ModItems {
     public static final Item ROBOT_CORE =
@@ -28,11 +28,7 @@ public final class ModItems {
                                     .stacksTo(1)
                                     .delayedComponent(
                                             DataComponents.DAMAGE_RESISTANT,
-                                            context ->
-                                                    new DamageResistant(
-                                                            context.getOrThrow(
-                                                                    ModTags
-                                                                            .DAMAGED_CORE_RESISTANT)))));
+                                            DamagedCoreResistance::of)));
 
     private ModItems() {}
 
