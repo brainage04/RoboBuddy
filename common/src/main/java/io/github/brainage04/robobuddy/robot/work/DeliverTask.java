@@ -8,10 +8,12 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ButtonBlock;
-import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import org.jetbrains.annotations.Nullable;
 
 /** Empties the pouch into the chests that already hold the same items. */
@@ -80,24 +82,27 @@ public final class DeliverTask extends ContainerTask {
         if (!moved) {
             return;
         }
-        for (final Direction side : Direction.values()) {
-            final BlockPos pos = visited.pos().relative(side);
-            final BlockState state = this.context.level.getBlockState(pos);
-            if ((state.getBlock() instanceof ButtonBlock || state.getBlock() instanceof LeverBlock)
-                    && pos.relative(supportDirection(state)).equals(visited.pos())) {
-                this.context.requestPress(pos);
-                return;
-            }
+        if (this.pressSwitchNextTo(visited.pos())) {
+            return;
+        }
+        final BlockState state = this.context.level.getBlockState(visited.pos());
+        if (state.getBlock() instanceof ChestBlock
+                && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+            this.pressSwitchNextTo(ChestBlock.getConnectedBlockPos(visited.pos(), state));
         }
     }
 
-    private static Direction supportDirection(final BlockState state) {
-        return switch (state.getValue(FaceAttachedHorizontalDirectionalBlock.FACE)) {
-            case FLOOR -> Direction.DOWN;
-            case CEILING -> Direction.UP;
-            case WALL ->
-                    state.getValue(FaceAttachedHorizontalDirectionalBlock.FACING).getOpposite();
-        };
+    /** A chest has no sturdy face, so a switch can only sit beside it on a neighbouring block. */
+    private boolean pressSwitchNextTo(final BlockPos chest) {
+        for (final Direction side : Direction.values()) {
+            final BlockPos pos = chest.relative(side);
+            final Block block = this.context.level.getBlockState(pos).getBlock();
+            if (block instanceof ButtonBlock || block instanceof LeverBlock) {
+                this.context.requestPress(pos);
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

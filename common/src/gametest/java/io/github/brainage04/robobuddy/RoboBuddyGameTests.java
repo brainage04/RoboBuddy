@@ -679,7 +679,7 @@ public final class RoboBuddyGameTests {
                         .defaultBlockState()
                         .setValue(ButtonBlock.FACE, AttachFace.WALL)
                         .setValue(ButtonBlock.FACING, Direction.EAST));
-        final BlockPos decoy = new BlockPos(5, 1, 3);
+        final BlockPos decoy = new BlockPos(4, 1, 3);
         helper.setBlock(
                 decoy,
                 Blocks.STONE_BUTTON
