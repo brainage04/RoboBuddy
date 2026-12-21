@@ -7,6 +7,7 @@ import io.github.brainage04.robobuddy.registry.ModEntities;
 import io.github.brainage04.robobuddy.registry.ModItems;
 import io.github.brainage04.robobuddy.robot.EnumRobotEmotion;
 import io.github.brainage04.robobuddy.robot.EnumRobotMode;
+import io.github.brainage04.robobuddy.robot.RobotAssembly;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
 import io.github.brainage04.robobuddy.robot.RobotHealing;
 import io.github.brainage04.robobuddy.robot.work.SortingRules;
@@ -50,6 +51,7 @@ import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -466,7 +468,21 @@ public final class RoboBuddyGameTests {
                 new ItemStack(Items.OAK_PLANKS, GROUP_COUNT));
         final ChestBlockEntity planks =
                 chest(helper, new BlockPos(6, 1, 3), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
-        final RobotEntity robot = helper.spawn(ModEntities.ROBOT, new BlockPos(3, 1, 3));
+        final BlockPos base = new BlockPos(3, 1, 3);
+        helper.setBlock(base, Blocks.IRON_BLOCK);
+        helper.assertTrue(
+                RobotAssembly.assemble(
+                        helper.getLevel(),
+                        helper.absolutePos(base),
+                        Direction.SOUTH,
+                        null,
+                        new ItemStack(ModItems.ROBOT_CORE)),
+                "A core assembles without a player");
+        final RobotEntity robot =
+                helper.getLevel()
+                        .getEntitiesOfClass(RobotEntity.class, helper.getBounds().inflate(1.0))
+                        .getFirst();
+        helper.assertTrue(!robot.isTame(), "A companion nobody placed stays wild");
         robot.setMode(EnumRobotMode.WORK);
         helper.succeedWhen(
                 () ->
@@ -544,17 +560,26 @@ public final class RoboBuddyGameTests {
                 Blocks.COPPER_CHEST.weathering().unaffected(),
                 new ItemStack(Items.OAK_PLANKS, GROUP_COUNT));
         chest(helper, new BlockPos(6, 1, 3), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
-        final BlockPos button = new BlockPos(6, 1, 4);
+        final BlockPos button = new BlockPos(7, 1, 3);
         helper.setBlock(
                 button,
                 Blocks.STONE_BUTTON
                         .defaultBlockState()
-                        .setValue(
-                                ButtonBlock.FACE,
-                                net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+                        .setValue(ButtonBlock.FACE, AttachFace.WALL)
+                        .setValue(ButtonBlock.FACING, Direction.EAST));
+        final BlockPos decoy = new BlockPos(6, 1, 5);
+        helper.setBlock(
+                decoy,
+                Blocks.STONE_BUTTON
+                        .defaultBlockState()
+                        .setValue(ButtonBlock.FACE, AttachFace.FLOOR));
         final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
         robot.setMode(EnumRobotMode.WORK);
-        helper.succeedWhen(() -> helper.assertBlockProperty(button, ButtonBlock.POWERED, true));
+        helper.succeedWhen(
+                () -> {
+                    helper.assertBlockProperty(button, ButtonBlock.POWERED, true);
+                    helper.assertBlockProperty(decoy, ButtonBlock.POWERED, false);
+                });
     }
 
     public static void ignoresWorkOutsideWorkMode(final GameTestHelper helper) {

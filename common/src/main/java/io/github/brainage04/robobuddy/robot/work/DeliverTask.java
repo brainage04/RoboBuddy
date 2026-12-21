@@ -3,18 +3,19 @@ package io.github.brainage04.robobuddy.robot.work;
 import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /** Empties the pouch into the chests that already hold the same items. */
 public final class DeliverTask extends ContainerTask {
-    private static final int SWITCH_SEARCH_RADIUS = 1;
     private boolean stash;
 
     public DeliverTask(final WorkContext context) {
@@ -79,24 +80,25 @@ public final class DeliverTask extends ContainerTask {
         if (!moved) {
             return;
         }
-        for (final BlockPos pos :
-                BlockPos.betweenClosed(
-                        visited.pos()
-                                .offset(
-                                        -SWITCH_SEARCH_RADIUS,
-                                        -SWITCH_SEARCH_RADIUS,
-                                        -SWITCH_SEARCH_RADIUS),
-                        visited.pos()
-                                .offset(
-                                        SWITCH_SEARCH_RADIUS,
-                                        SWITCH_SEARCH_RADIUS,
-                                        SWITCH_SEARCH_RADIUS))) {
+        for (final Direction side : Direction.values()) {
+            final BlockPos pos = visited.pos().relative(side);
             final BlockState state = this.context.level.getBlockState(pos);
-            if (state.getBlock() instanceof ButtonBlock || state.getBlock() instanceof LeverBlock) {
-                this.context.requestPress(pos.immutable());
+            if ((state.getBlock() instanceof ButtonBlock || state.getBlock() instanceof LeverBlock)
+                    && pos.relative(supportDirection(state)).equals(visited.pos())) {
+                this.context.requestPress(pos);
                 return;
             }
         }
+    }
+
+    /** Direction from a button or lever to the block it is mounted on. */
+    private static Direction supportDirection(final BlockState state) {
+        return switch (state.getValue(FaceAttachedHorizontalDirectionalBlock.FACE)) {
+            case FLOOR -> Direction.DOWN;
+            case CEILING -> Direction.UP;
+            case WALL ->
+                    state.getValue(FaceAttachedHorizontalDirectionalBlock.FACING).getOpposite();
+        };
     }
 
     @Override
