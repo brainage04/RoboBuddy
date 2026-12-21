@@ -22,7 +22,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -46,9 +48,11 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
     private static final int WIDE_HEIGHT = 1080;
     private static final int CLOSE_FOV = 38;
     private static final int WIDE_FOV = 70;
-    private static final double CLOSE_DISTANCE = 2.7;
+    private static final double CLOSE_DISTANCE = 3.6;
+    private static final double DEFAULT_PITCH = 6.0;
+    private static final double SLEEP_PITCH = 35.0;
     private static final double EYE_HEIGHT = 1.62;
-    private static final double CAMERA_HEIGHT = 1.0;
+    private static final double CAMERA_HEIGHT = 0.95;
     private static final double TARGET_HEIGHT = 0.75;
     private static final int SLEEP_WAIT_TICKS = 230;
     private static final int FOREVER_TICKS = 1_000_000;
@@ -141,16 +145,28 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
             final double distance,
             final int fov,
             final ClientGameTestContext context) {
+        this.camera(world, x, z, distance, fov, DEFAULT_PITCH, context);
+    }
+
+    private void camera(
+            final TestSingleplayerContext world,
+            final double x,
+            final double z,
+            final double distance,
+            final int fov,
+            final double pitch,
+            final ClientGameTestContext context) {
         context.runOnClient(client -> client.options.fov().set(fov));
         final double ground = this.stage.getY();
         world.getServer()
                 .runCommand(
                         String.format(
                                 Locale.ROOT,
-                                "tp @a %.3f %.3f %.3f 180 8",
+                                "tp @a %.3f %.3f %.3f 180 %.1f",
                                 x,
                                 ground + CAMERA_HEIGHT - EYE_HEIGHT + TARGET_HEIGHT,
-                                z + distance));
+                                z + distance,
+                                pitch));
     }
 
     private void shot(
@@ -186,8 +202,17 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
     }
 
     private void clearRobots(final TestSingleplayerContext world) {
-        world.getServer().runCommand("kill @e[type=robobuddy:robot]");
-        world.getServer().runCommand("kill @e[type=minecraft:item]");
+        world.getServer()
+                .runOnServer(
+                        server -> {
+                            final List<Entity> doomed = new ArrayList<>();
+                            for (final Entity entity : server.overworld().getAllEntities()) {
+                                if (entity instanceof RobotEntity || entity instanceof ItemEntity) {
+                                    doomed.add(entity);
+                                }
+                            }
+                            doomed.forEach(Entity::discard);
+                        });
     }
 
     // ---- shots
@@ -290,6 +315,8 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
         context.waitTicks(SETTLE_TICKS);
         this.shot(context, "pose_stay_sitting", SHOT_SIZE, SHOT_SIZE);
         context.waitTicks(SLEEP_WAIT_TICKS);
+        this.camera(world, 0.0, 0.0, CLOSE_DISTANCE - 0.6, CLOSE_FOV, SLEEP_PITCH, context);
+        context.waitTicks(POSE_TICKS);
         this.shot(context, "pose_sleeping_on_back", SHOT_SIZE, SHOT_SIZE);
         world.getServer().runOnServer(server -> sitter.discard());
         this.clearRobots(world);
