@@ -53,6 +53,9 @@ public final class RobotWorkGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        if (this.robot.tickCount % 100 == 0) {
+            io.github.brainage04.robobuddy.RoboBuddy.LOGGER.info("DEBUGWORK canUse working {} sit {} target {}", this.robot.isWorking(), this.robot.isOrderedToSit(), this.robot.getTarget());
+        }
         if (!this.robot.isWorking()
                 || this.robot.isOrderedToSit()
                 || this.robot.getTarget() != null) {
@@ -63,7 +66,9 @@ public final class RobotWorkGoal extends Goal {
         }
         this.context();
         for (final WorkTask task : this.tasks) {
-            if (task.start()) {
+            final boolean started = task.start();
+            io.github.brainage04.robobuddy.RoboBuddy.LOGGER.info("DEBUGWORK {} started {}", task.getClass().getSimpleName(), started);
+            if (started) {
                 this.running = task;
                 return true;
             }

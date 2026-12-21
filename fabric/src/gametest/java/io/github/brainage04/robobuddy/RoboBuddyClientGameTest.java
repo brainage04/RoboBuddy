@@ -30,6 +30,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -60,6 +61,9 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
     private static final int GAME_TIME_DAY = 6000;
     private static final int LOW_HEALTH = 5;
     private static final double CENTER_OFFSET = 0.5;
+    private static final int WORK_WAIT_TICKS = 300;
+    private static final int WORK_PLANKS = 40;
+    private static final int WORK_STONE = 64;
 
     private BlockPos stage = BlockPos.ZERO;
 
@@ -109,6 +113,7 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
             this.buildStage(context, world);
             this.faceGallery(context, world);
             this.poses(context, world);
+            this.workShots(context, world);
         }
     }
 
@@ -383,5 +388,66 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
         context.waitTicks(POSE_TICKS);
         this.shot(context, "assembly_robot_appears", SHOT_SIZE, SHOT_SIZE);
         this.clearRobots(world);
+    }
+
+    private void workShots(final ClientGameTestContext context, final TestSingleplayerContext world) {
+        final int ground = this.stage.getY();
+        final BlockPos planksChest = new BlockPos(4, ground, -2);
+        world.getServer()
+                .runOnServer(
+                        server -> {
+                            final ServerLevel level = server.overworld();
+                            this.placeChest(
+                                    level,
+                                    new BlockPos(-4, ground, -2),
+                                    Blocks.COPPER_CHEST.weathering().unaffected().defaultBlockState(),
+                                    new ItemStack(Items.OAK_PLANKS, WORK_PLANKS),
+                                    new ItemStack(Items.COBBLESTONE, WORK_STONE));
+                            this.placeChest(
+                                    level,
+                                    planksChest,
+                                    Blocks.CHEST.defaultBlockState(),
+                                    new ItemStack(Items.OAK_PLANKS));
+                            this.placeChest(
+                                    level,
+                                    new BlockPos(4, ground, 2),
+                                    Blocks.CHEST.defaultBlockState(),
+                                    new ItemStack(Items.COBBLESTONE));
+                        });
+        final RobotEntity robot = this.summon(world, 0.0, 0.0, EnumRobotMode.WORK, false);
+        this.camera(world, 0.0, -3.0, 9.0, WIDE_FOV, context);
+        for (int tick = 0; tick < WORK_WAIT_TICKS; tick++) {
+            if (world.getServer().computeOnServer(server -> !robot.getMainHandItem().isEmpty())) {
+                break;
+            }
+            context.waitTick();
+        }
+        this.shot(context, "work_carrying_between_chests", WIDE_WIDTH, WIDE_HEIGHT);
+        context.waitTicks(WORK_WAIT_TICKS);
+        this.shot(context, "work_sorted", WIDE_WIDTH, WIDE_HEIGHT);
+        final int planks =
+                world.getServer()
+                        .computeOnServer(
+                                server ->
+                                        ((ChestBlockEntity)
+                                                        server.overworld().getBlockEntity(planksChest))
+                                                .countItem(Items.OAK_PLANKS));
+        if (planks <= 1) {
+            throw new AssertionError("The Work-mode companion sorted nothing: planks chest holds " + planks);
+        }
+        this.clearRobots(world);
+    }
+
+    private void placeChest(
+            final ServerLevel level,
+            final BlockPos pos,
+            final net.minecraft.world.level.block.state.BlockState state,
+            final ItemStack... items) {
+        level.setBlock(pos, state, 3);
+        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
+            for (int slot = 0; slot < items.length; slot++) {
+                chest.setItem(slot, items[slot]);
+            }
+        }
     }
 }
