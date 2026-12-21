@@ -64,6 +64,11 @@ public class RoboBuddyGameTest {
         RoboBuddyGameTests.unownedCompanionStillWorks(helper);
     }
 
+    @GameTest(maxTicks = 100)
+    public void wildCompanionCanBeClaimed(final GameTestHelper helper) {
+        RoboBuddyGameTests.wildCompanionCanBeClaimed(helper);
+    }
+
     @GameTest(maxTicks = 400)
     public void collectsAndStashesDrops(final GameTestHelper helper) {
         RoboBuddyGameTests.collectsAndStashesDrops(helper);

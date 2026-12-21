@@ -492,6 +492,28 @@ public final class RoboBuddyGameTests {
                                         + count(planks, Items.OAK_PLANKS)));
     }
 
+    public static void wildCompanionCanBeClaimed(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer player = mockOwner(helper);
+        final BlockPos base = new BlockPos(3, 1, 3);
+        helper.setBlock(base, Blocks.IRON_BLOCK);
+        RobotAssembly.assemble(
+                helper.getLevel(),
+                helper.absolutePos(base),
+                Direction.SOUTH,
+                null,
+                new ItemStack(ModItems.ROBOT_CORE));
+        final RobotEntity robot =
+                helper.getLevel()
+                        .getEntitiesOfClass(RobotEntity.class, helper.getBounds().inflate(1.0))
+                        .getFirst();
+        robot.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(
+                robot.isOwnedBy(player) && robot.isTame(), "An empty hand claims a wild companion");
+        helper.assertTrue(robot.getMode() == EnumRobotMode.FOLLOW, "A claimed companion follows");
+        helper.succeed();
+    }
+
     public static void collectsAndStashesDrops(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -567,7 +589,7 @@ public final class RoboBuddyGameTests {
                         .defaultBlockState()
                         .setValue(ButtonBlock.FACE, AttachFace.WALL)
                         .setValue(ButtonBlock.FACING, Direction.EAST));
-        final BlockPos decoy = new BlockPos(6, 1, 5);
+        final BlockPos decoy = new BlockPos(6, 1, 4);
         helper.setBlock(
                 decoy,
                 Blocks.STONE_BUTTON

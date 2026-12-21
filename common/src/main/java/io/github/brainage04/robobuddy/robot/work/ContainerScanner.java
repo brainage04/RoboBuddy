@@ -50,7 +50,7 @@ public final class ContainerScanner {
                 for (final BlockEntity entity : chunk.getBlockEntities().values()) {
                     final BlockPos pos = entity.getBlockPos();
                     if (box.contains(Vec3.atCenterOf(pos))) {
-                        final ContainerTarget target = target(level, entity);
+                        final ContainerTarget target = target(level, entity, true);
                         if (target != null) {
                             found.add(target);
                         }
@@ -61,12 +61,20 @@ public final class ContainerScanner {
         return found;
     }
 
+    /** The container at {@code pos} as it is now, or null when nothing usable stands there. */
+    public static @Nullable ContainerTarget targetAt(
+            final @NotNull ServerLevel level, final @NotNull BlockPos pos) {
+        final BlockEntity entity = level.getBlockEntity(pos);
+        return entity == null || entity.isRemoved() ? null : target(level, entity, false);
+    }
+
     private static @Nullable ContainerTarget target(
-            final ServerLevel level, final BlockEntity entity) {
+            final ServerLevel level, final BlockEntity entity, final boolean skipDuplicateHalf) {
         final BlockPos pos = entity.getBlockPos();
         final BlockState state = entity.getBlockState();
         if (state.getBlock() instanceof ChestBlock chest && entity instanceof ChestBlockEntity) {
-            if (state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+            if (skipDuplicateHalf
+                    && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
                     && ChestBlock.getConnectedBlockPos(pos, state).asLong() < pos.asLong()) {
                 return null;
             }

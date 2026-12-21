@@ -91,7 +91,6 @@ public final class DeliverTask extends ContainerTask {
         }
     }
 
-    /** Direction from a button or lever to the block it is mounted on. */
     private static Direction supportDirection(final BlockState state) {
         return switch (state.getValue(FaceAttachedHorizontalDirectionalBlock.FACE)) {
             case FLOOR -> Direction.DOWN;

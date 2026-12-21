@@ -3,7 +3,6 @@ package io.github.brainage04.robobuddy.robot.work;
 import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.Container;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,6 +55,16 @@ abstract class ContainerTask extends WorkTask {
 
     @Override
     public boolean tick() {
+        if (this.target != null && this.needsRevalidation()) {
+            final ContainerTarget fresh =
+                    ContainerScanner.targetAt(this.context.level, this.target.pos());
+            if (fresh == null) {
+                this.context.block(this.target.pos());
+                this.close();
+                return true;
+            }
+            this.target = fresh;
+        }
         final ContainerTarget visiting = this.target;
         if (visiting == null) {
             return true;
@@ -81,12 +90,6 @@ abstract class ContainerTask extends WorkTask {
             this.context.robot.triggerAction(this.action());
         }
         if (this.interactTicks == TRANSFER_TICK) {
-            final BlockEntity entity = this.context.level.getBlockEntity(visiting.pos());
-            if (entity == null || entity.isRemoved()) {
-                this.context.block(visiting.pos());
-                this.close();
-                return true;
-            }
             final boolean moved = this.transfer(visiting);
             this.context.robot.playSoundAt(this.sound(), 1.0F);
             if (!moved) {
@@ -99,6 +102,14 @@ abstract class ContainerTask extends WorkTask {
             return true;
         }
         return false;
+    }
+
+    /** Looks the container up again when it is about to be opened and again before items move. */
+    private boolean needsRevalidation() {
+        return this.interactTicks == TRANSFER_TICK - 1
+                || this.interactTicks == 0
+                        && this.target != null
+                        && this.context.isNear(this.target.pos());
     }
 
     @Override
