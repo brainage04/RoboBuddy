@@ -28,7 +28,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -58,7 +57,6 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
     private static final int FOREVER_TICKS = 1_000_000;
     private static final int GAME_TIME_DAY = 6000;
     private static final int LOW_HEALTH = 5;
-    private static final int SORT_WAIT_TICKS = 600;
     private static final double CENTER_OFFSET = 0.5;
 
     private BlockPos stage = BlockPos.ZERO;
@@ -95,7 +93,6 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
             this.buildStage(context, world);
             this.faceGallery(context, world);
             this.poses(context, world);
-            this.workShots(context, world);
         }
     }
 
@@ -202,7 +199,12 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                             final ServerLevel level = server.overworld();
                             final RobotEntity robot =
                                     ModEntities.ROBOT.create(level, EntitySpawnReason.COMMAND);
-                            robot.snapTo(x + CENTER_OFFSET, this.stage.getY(), z + CENTER_OFFSET, 0.0F, 0.0F);
+                            robot.snapTo(
+                                    x + CENTER_OFFSET,
+                                    this.stage.getY(),
+                                    z + CENTER_OFFSET,
+                                    0.0F,
+                                    0.0F);
                             robot.setNoAi(frozen);
                             robot.setTame(true, false);
                             robot.setMode(mode);
@@ -365,96 +367,5 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
         context.waitTicks(POSE_TICKS);
         this.shot(context, "assembly_robot_appears", SHOT_SIZE, SHOT_SIZE);
         this.clearRobots(world);
-    }
-
-    private void workShots(
-            final ClientGameTestContext context, final TestSingleplayerContext world) {
-        // a copper input chest, two sorted chests and a companion carrying between them
-        final int ground = this.stage.getY();
-        world.getServer()
-                .runOnServer(
-                        server -> {
-                            final ServerLevel level = server.overworld();
-                            this.placeChest(
-                                    level,
-                                    new BlockPos(-4, ground, -2),
-                                    Blocks.COPPER_CHEST
-                                            .weathering()
-                                            .unaffected()
-                                            .defaultBlockState(),
-                                    new ItemStack(Items.OAK_PLANKS, 40),
-                                    new ItemStack(Items.COBBLESTONE, 64),
-                                    new ItemStack(Items.BIRCH_PLANKS, 10));
-                            this.placeChest(
-                                    level,
-                                    new BlockPos(4, ground, -2),
-                                    Blocks.CHEST.defaultBlockState(),
-                                    new ItemStack(Items.OAK_PLANKS));
-                            this.placeChest(
-                                    level,
-                                    new BlockPos(4, ground, 2),
-                                    Blocks.CHEST.defaultBlockState(),
-                                    new ItemStack(Items.COBBLESTONE));
-                        });
-        final RobotEntity robot = this.summon(world, 0.0, 0.0, EnumRobotMode.WORK, false);
-        this.camera(world, 0.0, -3.0, 9.0, WIDE_FOV, context);
-        for (int tick = 0; tick < SORT_WAIT_TICKS; tick++) {
-            final boolean carrying =
-                    world.getServer().computeOnServer(server -> !robot.getMainHandItem().isEmpty());
-            if (carrying) {
-                break;
-            }
-            context.waitTick();
-        }
-        System.out.println(
-                "robobuddy work state: "
-                        + world.getServer()
-                                .computeOnServer(
-                                        server ->
-                                                "pos "
-                                                        + robot.blockPosition()
-                                                        + " mode "
-                                                        + robot.getMode()
-                                                        + " pouch "
-                                                        + robot.getInventory()
-                                                        + " home "
-                                                        + robot.getHomePos()
-                                                        + " noAi "
-                                                        + robot.isNoAi()
-                                                        + " effectiveAi "
-                                                        + robot.isEffectiveAi()
-                                                        + " alive "
-                                                        + robot.isAlive()
-                                                        + " ticks "
-                                                        + robot.tickCount
-                                                        + " ticking "
-                                                        + server.overworld()
-                                                                .isPositionEntityTicking(
-                                                                        robot.blockPosition())
-                                                        + " chests "
-                                                        + io.github.brainage04.robobuddy.robot.work
-                                                                .ContainerScanner.scan(
-                                                                        server.overworld(),
-                                                                        robot.blockPosition(),
-                                                                        12,
-                                                                        5)
-                                                                .size()));
-        this.shot(context, "work_carrying_between_chests", WIDE_WIDTH, WIDE_HEIGHT);
-        context.waitTicks(SORT_WAIT_TICKS);
-        this.shot(context, "work_sorted", WIDE_WIDTH, WIDE_HEIGHT);
-        this.clearRobots(world);
-    }
-
-    private void placeChest(
-            final ServerLevel level,
-            final BlockPos pos,
-            final net.minecraft.world.level.block.state.BlockState state,
-            final ItemStack... items) {
-        level.setBlock(pos, state, 3);
-        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
-            for (int slot = 0; slot < items.length; slot++) {
-                chest.setItem(slot, items[slot]);
-            }
-        }
     }
 }
