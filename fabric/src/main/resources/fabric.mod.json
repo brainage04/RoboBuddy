@@ -1,0 +1,34 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}",
+	"version": "${mod_version}",
+	"name": "${mod_name}",
+	"description": "A craftable, living robot companion: follows you, sorts your chests, harvests crops, and shows how it feels on its face screen.",
+	"authors": [
+		"brainage04"
+	],
+	"contact": {
+		"homepage": "https://github.com/brainage04/RoboBuddy",
+		"sources": "https://github.com/brainage04/RoboBuddy"
+	},
+	"license": "MIT",
+	"icon": "assets/robobuddy/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"client": [
+			"io.github.brainage04.robobuddy.fabric.RoboBuddyFabricClient"
+		],
+		"main": [
+			"io.github.brainage04.robobuddy.fabric.RoboBuddyFabric"
+		]
+	},
+	"mixins": [
+		"robobuddy.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": "*"
+	}
+}
