@@ -3,7 +3,7 @@
 	"id": "${mod_id}",
 	"version": "${mod_version}",
 	"name": "${mod_name}",
-	"description": "A craftable, living robot companion: follows you, sorts your chests, harvests crops, and shows how it feels on its face screen.",
+	"description": "Adds a helpful craftable robot companion that can follow you around",
 	"authors": [
 		"brainage04"
 	],
