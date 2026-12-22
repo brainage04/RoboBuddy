@@ -1,7 +1,0 @@
-{
-  "environment": "minecraft:default",
-  "structure": "minecraftmodconventions:empty",
-  "max_ticks": 300,
-  "type": "minecraft:function",
-  "function": "robobuddy:stays_and_sleeps"
-}

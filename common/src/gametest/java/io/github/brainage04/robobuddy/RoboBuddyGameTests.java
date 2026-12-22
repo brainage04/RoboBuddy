@@ -1,5 +1,6 @@
 package io.github.brainage04.robobuddy;
 
+import io.github.brainage04.robobuddy.gametest.ServerGameTest;
 import io.github.brainage04.robobuddy.block.RobotCoreBlock;
 import io.github.brainage04.robobuddy.registry.ModBlocks;
 import io.github.brainage04.robobuddy.registry.ModComponents;
@@ -135,6 +136,7 @@ public final class RoboBuddyGameTests {
     // ---- crafting and assembly
     // -------------------------------------------------------------------------------
 
+    @ServerGameTest(maxTicks = 100)
     public static void robotCoreCrafting(final GameTestHelper helper) {
         final CraftingInput input =
                 CraftingInput.of(
@@ -162,6 +164,7 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest(maxTicks = 100)
     public static void assemblyOnChassis(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer player = mockOwner(helper);
@@ -203,6 +206,7 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest(maxTicks = 100)
     public static void coreOnPlainBlockDoesNothing(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer player = mockOwner(helper);
@@ -226,6 +230,7 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest(maxTicks = 100)
     public static void assemblyByUsingCore(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer player = mockOwner(helper);
@@ -251,6 +256,7 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest
     public static void coreRefusesPlainPlacement(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer player = mockOwner(helper);
@@ -276,6 +282,7 @@ public final class RoboBuddyGameTests {
     // ---- modes and interaction
     // -------------------------------------------------------------------------------
 
+    @ServerGameTest(maxTicks = 100)
     public static void modeCycling(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -308,6 +315,7 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest(maxTicks = 100)
     public static void healingWithOres(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -370,6 +378,7 @@ public final class RoboBuddyGameTests {
     // ---- combat
     // ----------------------------------------------------------------------------------------------
 
+    @ServerGameTest(maxTicks = 300)
     public static void defendsOwner(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -390,6 +399,7 @@ public final class RoboBuddyGameTests {
                 });
     }
 
+    @ServerGameTest(maxTicks = 300)
     public static void attacksWhatOwnerAttacks(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -405,6 +415,7 @@ public final class RoboBuddyGameTests {
                                 "The companion joins the owner's fight"));
     }
 
+    @ServerGameTest(maxTicks = 100)
     public static void creepersAndOwnerSafety(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -422,6 +433,7 @@ public final class RoboBuddyGameTests {
     // ---- work: sorting, collecting, farming, switches
     // --------------------------------------------------------
 
+    @ServerGameTest(maxTicks = 100)
     public static void sortingRules(final GameTestHelper helper) {
         final SimpleContainer chest = new SimpleContainer(2);
         chest.setItem(0, new ItemStack(Items.OAK_PLANKS));
@@ -446,6 +458,7 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest(maxTicks = 400)
     public static void sortsSeveralItemTypes(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -503,6 +516,7 @@ public final class RoboBuddyGameTests {
                 });
     }
 
+    @ServerGameTest(maxTicks = 400)
     public static void unownedCompanionStillWorks(final GameTestHelper helper) {
         floor(helper);
         chest(
@@ -549,6 +563,7 @@ public final class RoboBuddyGameTests {
                 .thenSucceed();
     }
 
+    @ServerGameTest(maxTicks = 100)
     public static void wildCompanionCanBeClaimed(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer player = mockOwner(helper);
@@ -571,6 +586,7 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest(maxTicks = 400)
     public static void fetchStopsAtDestinationCapacity(final GameTestHelper helper) {
         floor(helper);
         final ChestBlockEntity input =
@@ -605,6 +621,7 @@ public final class RoboBuddyGameTests {
                 });
     }
 
+    @ServerGameTest(maxTicks = 400)
     public static void collectsAndStashesDrops(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -643,6 +660,7 @@ public final class RoboBuddyGameTests {
                 });
     }
 
+    @ServerGameTest(maxTicks = 300)
     public static void harvestsAndReplants(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -665,6 +683,7 @@ public final class RoboBuddyGameTests {
                 });
     }
 
+    @ServerGameTest
     public static void replantingSpendsASeed(final GameTestHelper helper) {
         final ItemStack seed = new ItemStack(Items.WHEAT_SEEDS);
         final List<ItemStack> drops =
@@ -683,6 +702,7 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest(maxTicks = 400)
     public static void pressesButtonAfterDelivery(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -713,6 +733,7 @@ public final class RoboBuddyGameTests {
                 });
     }
 
+    @ServerGameTest(maxTicks = 400)
     public static void pressesButtonBesideDoubleChestHalf(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -748,6 +769,7 @@ public final class RoboBuddyGameTests {
         helper.succeedWhen(() -> helper.assertBlockProperty(button, ButtonBlock.POWERED, true));
     }
 
+    @ServerGameTest(maxTicks = 200)
     public static void ignoresWorkOutsideWorkMode(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -772,6 +794,7 @@ public final class RoboBuddyGameTests {
     // ---- survivability
     // ---------------------------------------------------------------------------------------
 
+    @ServerGameTest(maxTicks = 100)
     public static void deathDropsDamagedCore(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -810,6 +833,7 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest(maxTicks = 100)
     public static void voidKillGivesCoreToOwner(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -824,6 +848,7 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest(maxTicks = 100)
     public static void repairsDamagedCore(final GameTestHelper helper) {
         final ServerPlayer player = mockOwner(helper);
         final ItemStack damaged = new ItemStack(ModItems.DAMAGED_ROBOT_CORE);
@@ -872,6 +897,7 @@ public final class RoboBuddyGameTests {
     // ---- emotions
     // --------------------------------------------------------------------------------------------
 
+    @ServerGameTest(maxTicks = 300)
     public static void emotionTransitions(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -953,6 +979,7 @@ public final class RoboBuddyGameTests {
                 .thenSucceed();
     }
 
+    @ServerGameTest(maxTicks = 300)
     public static void staysAndSleeps(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
@@ -974,6 +1001,7 @@ public final class RoboBuddyGameTests {
     // ---- balance against the vanilla Copper Golem
     // ------------------------------------------------------------
 
+    @ServerGameTest(maxTicks = 100)
     public static void outpacesCopperGolem(final GameTestHelper helper) {
         final double golemSpeed =
                 CopperGolem.createAttributes().build().getBaseValue(Attributes.MOVEMENT_SPEED);

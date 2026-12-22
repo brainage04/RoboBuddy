@@ -10,7 +10,7 @@
 			"io.github.brainage04.robobuddy.RoboBuddyVanillaServerClientGameTest"
 		],
 		"fabric-gametest": [
-			"io.github.brainage04.robobuddy.RoboBuddyGameTest"
+			"io.github.brainage04.robobuddy.gametest.FabricServerGameTests"
 		]
 	}
 }
