@@ -506,8 +506,7 @@ public final class RoboBuddyShowcase {
                     this.hold(player, ItemStack.EMPTY);
                     this.place(player, this.at(5.5D, 13.5D), WEST);
                     final RobotEntity robot =
-                            this.spawn(
-                                    player, this.at(3.3D, 13.5D), EnumRobotMode.FOLLOW, -WEST);
+                            this.spawn(player, this.at(3.3D, 13.5D), EnumRobotMode.FOLLOW, -WEST);
                     robot.setNoAi(true); // it keeps facing the camera
                     robot.setTame(false, true);
                     robot.setOwner(null);
