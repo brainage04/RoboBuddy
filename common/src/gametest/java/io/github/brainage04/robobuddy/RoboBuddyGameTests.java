@@ -937,6 +937,8 @@ public final class RoboBuddyGameTests {
                         () -> {
                             attacker[0].discard();
                             robot.setTarget(null);
+                            // At work it would hunt a zombie of a neighbouring test.
+                            robot.setNoAi(true);
                             robot.setMode(EnumRobotMode.WORK);
                             robot.markWorking();
                         })
