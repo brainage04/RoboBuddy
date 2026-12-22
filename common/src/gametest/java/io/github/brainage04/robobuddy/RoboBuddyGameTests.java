@@ -323,6 +323,7 @@ public final class RoboBuddyGameTests {
             Items.LAPIS_LAZULI,
             Items.EMERALD,
             Items.DIAMOND,
+            Items.NETHERITE_SCRAP,
             Items.NETHERITE_INGOT
         };
         for (final Item ore : ores) {
@@ -337,6 +338,22 @@ public final class RoboBuddyGameTests {
                     ore + " must heal to " + expected + ", got " + robot.getHealth());
             helper.assertTrue(stack.getCount() == 1, ore + " is used up one at a time");
         }
+        helper.assertTrue(
+                RobotHealing.amount(Items.IRON_INGOT) > RobotHealing.amount(Items.RAW_IRON)
+                        && RobotHealing.amount(Items.COPPER_INGOT)
+                                > RobotHealing.amount(Items.RAW_COPPER)
+                        && RobotHealing.amount(Items.GOLD_INGOT)
+                                > RobotHealing.amount(Items.RAW_GOLD)
+                        && RobotHealing.amount(Items.NETHERITE_INGOT)
+                                > RobotHealing.amount(Items.DIAMOND),
+                "Smelted ores heal more than raw ones, and netherite more than diamond");
+        robot.setHealth(LOW_HEALTH);
+        final ItemStack apples = new ItemStack(Items.APPLE, 2);
+        owner.setItemInHand(InteractionHand.MAIN_HAND, apples);
+        robot.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(
+                robot.getHealth() == LOW_HEALTH && apples.getCount() == 2,
+                "Food neither heals the companion nor is used up");
         robot.setHealth(robot.getMaxHealth());
         final ItemStack spare = new ItemStack(Items.DIAMOND, 2);
         owner.setItemInHand(InteractionHand.MAIN_HAND, spare);
