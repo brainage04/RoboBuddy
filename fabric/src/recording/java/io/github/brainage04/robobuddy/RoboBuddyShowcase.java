@@ -297,27 +297,6 @@ public final class RoboBuddyShowcase {
 
     private void filmModes() {
         this.scene(
-                "follow",
-                "Follow",
-                "It walks after you",
-                player -> {
-                    this.hold(player, ItemStack.EMPTY);
-                    this.place(player, this.at(10.5D, 13.5D), WEST);
-                    this.spawn(player, this.at(12.5D, 13.5D), EnumRobotMode.FOLLOW, WEST);
-                },
-                () -> {
-                    this.walk(this.at(1.0D, 13.5D));
-                    ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.face(this.at(12.5D, 13.5D)), TURN_TICKS);
-                    this.awaitServer(
-                            player -> this.robot(player).distanceTo(player) < 5.0F,
-                            ACTION_TIMEOUT_TICKS,
-                            "the companion catches up");
-                    ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.robotFace(this.robotId()), TURN_TICKS);
-                    this.rest(READ_TICKS);
-                });
-        this.scene(
                 "stay",
                 "Stay",
                 "Click it with an empty hand and it waits where it is",
@@ -347,6 +326,28 @@ public final class RoboBuddyShowcase {
                             player -> !this.sleeper.isRobotSleeping(),
                             ACTION_TIMEOUT_TICKS,
                             "the companion wakes");
+                    this.rest(READ_TICKS);
+                });
+        this.scene(
+                "follow",
+                "Follow",
+                "It walks after you",
+                player -> {
+                    this.hold(player, ItemStack.EMPTY);
+                    this.place(player, this.at(10.5D, 13.5D), WEST);
+                    this.sleeper.discard();
+                    this.spawn(player, this.at(12.5D, 13.5D), EnumRobotMode.FOLLOW, WEST);
+                },
+                () -> {
+                    this.walk(this.at(1.0D, 13.5D));
+                    ClientGameTestPlayerActions.turnTowards(
+                            this.context, this.face(this.at(12.5D, 13.5D)), TURN_TICKS);
+                    this.awaitServer(
+                            player -> this.robot(player).distanceTo(player) < 5.0F,
+                            ACTION_TIMEOUT_TICKS,
+                            "the companion catches up");
+                    ClientGameTestPlayerActions.turnTowards(
+                            this.context, this.robotFace(this.robotId()), TURN_TICKS);
                     this.rest(READ_TICKS);
                 });
     }
@@ -488,7 +489,7 @@ public final class RoboBuddyShowcase {
         this.scene(
                 "rebuild",
                 "Back again",
-                "The same companion, this time on a copper block",
+                "Place the core again, this time on a copper block",
                 player -> {
                     this.hold(player, new ItemStack(ModItems.ROBOT_CORE));
                     this.place(player, this.at(10.6D, 11.5D), -WEST);
@@ -498,13 +499,36 @@ public final class RoboBuddyShowcase {
 
     private void filmFaces() {
         this.scene(
+                "claim",
+                "Claim a companion",
+                "One without an owner joins whoever clicks it with an empty hand",
+                player -> {
+                    this.hold(player, ItemStack.EMPTY);
+                    this.place(player, this.at(5.5D, 13.5D), WEST);
+                    final RobotEntity robot =
+                            this.spawn(
+                                    player, this.at(3.3D, 13.5D), EnumRobotMode.FOLLOW, -WEST);
+                    robot.setNoAi(true); // it keeps facing the camera
+                    robot.setTame(false, true);
+                    robot.setOwner(null);
+                },
+                () -> {
+                    this.useRobot();
+                    this.onPlayer(
+                            player ->
+                                    check(
+                                            this.robot(player).isOwnedBy(player),
+                                            "The click must claim the companion"));
+                    this.rest(READ_TICKS);
+                });
+        this.scene(
                 "faces",
                 "Eight moods",
                 "Its face shows how it feels",
                 player -> {
                     this.hold(player, ItemStack.EMPTY);
                     this.place(player, this.at(6.5D, 15.5D), NORTH);
-                    this.sleeper.discard();
+                    this.robots(player.level()).forEach(Entity::discard);
                     final EnumRobotEmotion[] faces = EnumRobotEmotion.values();
                     for (int face = 0; face < faces.length; face++) {
                         final double x = 6.5D + (face - (faces.length - 1) / 2.0D) * FACE_SPACING;
