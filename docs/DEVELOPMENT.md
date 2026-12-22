@@ -9,4 +9,4 @@ The project has two Gradle modules:
 
 `./gradlew :fabric:runProductionClientGameTest` plays the mod in a real client and writes screenshots of every emotion and pose to `fabric/build/run/clientGameTest/shots`.
 
-`tools/generate_assets.py` draws the robot texture, the glow layer and the icon into `common/src/main/resources/assets/robobuddy`.
+`tools/generate_assets.py` draws the robot, glow, block, item and particle textures into `common/src/main/resources/assets/robobuddy`.

@@ -31,3 +31,4 @@ RoboBuddy is a Fabric mod for Minecraft 26.3 that adds a craftable robot compani
 - [Modrinth publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/MODRINTH.md)
 - [CurseForge publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/CURSEFORGE.md)
 - [Development](docs/DEVELOPMENT.md) - modules, GameTests and generated textures
+- [Icon](docs/icon/README.md) - artwork source and credits
