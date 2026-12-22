@@ -73,8 +73,12 @@ public final class RoboBuddyShowcase {
     private static final int WORK_TIMEOUT_TICKS = 900;
     private static final int FIGHT_TIMEOUT_TICKS = 400;
 
-    /** The companion falls asleep after 200 ticks in Stay. */
-    private static final int FALL_ASLEEP_TICKS = 240;
+    private static final double YARD_WEST = -4.0D;
+
+    /** West of the yard, so no scene clears it away. It has been in Stay since the crafting. */
+    private static final Vec3 SLEEPER = new Vec3(-8.0D, 0.0D, 13.5D);
+
+    private static final Vec3 SLEEPER_VIEW = SLEEPER.add(4.5D, 0.0D, 0.0D);
 
     private static final int FOREVER_TICKS = 1_000_000;
 
@@ -102,6 +106,7 @@ public final class RoboBuddyShowcase {
     private final BlockPos table;
     private final BlockPos chassis;
     private final AABB yard;
+    private RobotEntity sleeper;
 
     private RoboBuddyShowcase(
             final ClientGameTestContext context,
@@ -117,7 +122,7 @@ public final class RoboBuddyShowcase {
         this.lamp = new BlockPos(11, floor, 3);
         this.table = new BlockPos(13, floor, 9);
         this.chassis = new BlockPos(13, floor, 11);
-        this.yard = new AABB(-24, floor - 4, -24, 40, floor + 16, 40);
+        this.yard = new AABB(YARD_WEST, floor - 4, -24, 40, floor + 16, 40);
     }
 
     public static void run(final ClientGameTestContext context) {
@@ -259,6 +264,13 @@ public final class RoboBuddyShowcase {
                             new ItemStack(Items.COPPER_INGOT, 2),
                             new ItemStack(Items.GLOWSTONE));
                     this.place(player, this.at(11.0D, 9.9D), -WEST);
+                    this.sleeper =
+                            this.add(
+                                    player,
+                                    SLEEPER.add(0.0D, this.floor, 0.0D),
+                                    EnumRobotMode.STAY,
+                                    -WEST);
+                    this.sleeper.setNoAi(true); // it keeps facing the camera
                     player.level()
                             .setBlockAndUpdate(this.chassis, Blocks.IRON_BLOCK.defaultBlockState());
                 },
@@ -298,11 +310,11 @@ public final class RoboBuddyShowcase {
                     ClientGameTestPlayerActions.turnTowards(
                             this.context, this.face(this.at(12.5D, 13.5D)), TURN_TICKS);
                     this.awaitServer(
-                            player -> robot(player).distanceTo(player) < 5.0F,
+                            player -> this.robot(player).distanceTo(player) < 5.0F,
                             ACTION_TIMEOUT_TICKS,
                             "the companion catches up");
                     ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.robotFace(), TURN_TICKS);
+                            this.context, this.robotFace(this.robotId()), TURN_TICKS);
                     this.rest(READ_TICKS);
                 });
         this.scene(
@@ -323,23 +335,16 @@ public final class RoboBuddyShowcase {
                 "sleep",
                 "Asleep",
                 "Left alone in Stay it falls asleep, and it wakes when you come close",
-                player -> {
-                    this.place(player, this.at(7.3D, 13.5D), WEST);
-                    // Falling asleep takes ten seconds, which the server runs through off camera.
-                    player.level()
-                            .getServer()
-                            .tickRateManager()
-                            .requestGameToSprint(FALL_ASLEEP_TICKS);
-                },
+                player -> this.place(player, SLEEPER_VIEW.add(0.0D, this.floor, 0.0D), WEST),
                 () -> {
                     this.onPlayer(
-                            player -> check(robot(player).isRobotSleeping(), "It must be asleep"));
+                            player -> check(this.sleeper.isRobotSleeping(), "It must be asleep"));
                     this.rest(READ_TICKS);
-                    this.walk(this.at(5.5D, 13.5D));
+                    this.walk(SLEEPER.add(2.2D, this.floor, 0.0D));
                     ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.robotFace(), TURN_TICKS);
+                            this.context, this.robotFace(this.sleeper.getId()), TURN_TICKS);
                     this.awaitServer(
-                            player -> !robot(player).isRobotSleeping(),
+                            player -> !this.sleeper.isRobotSleeping(),
                             ACTION_TIMEOUT_TICKS,
                             "the companion wakes");
                     this.rest(READ_TICKS);
@@ -419,8 +424,7 @@ public final class RoboBuddyShowcase {
                     this.hold(player, new ItemStack(Items.IRON_INGOT, INGOTS));
                     this.place(player, this.at(5.5D, 13.5D), WEST);
                     final RobotEntity robot =
-                            this.spawn(
-                                    player, this.at(3.3D, 13.5D), EnumRobotMode.STAY, -WEST);
+                            this.spawn(player, this.at(3.3D, 13.5D), EnumRobotMode.STAY, -WEST);
                     robot.setNoAi(true); // it keeps facing the camera
                     robot.setHealth(LOW_HEALTH);
                 },
@@ -433,7 +437,7 @@ public final class RoboBuddyShowcase {
                     this.onPlayer(
                             player ->
                                     check(
-                                            !robot(player).isLowHealth()
+                                            !this.robot(player).isLowHealth()
                                                     && player.getMainHandItem().isEmpty(),
                                             "The ingots must heal the companion"));
                     this.rest(READ_TICKS);
@@ -548,19 +552,17 @@ public final class RoboBuddyShowcase {
 
     private void useRobot() {
         final int id = this.robotId();
-        ClientGameTestPlayerActions.turnTowards(
-                this.context, this.robotFace(), TURN_TICKS / 2);
+        ClientGameTestPlayerActions.turnTowards(this.context, this.robotFace(this.robotId()), TURN_TICKS / 2);
         ClientGameTestPlayerActions.requireLookingAtEntity(this.context, id);
         ClientGameTestPlayerActions.click(this.context, options -> options.keyUse);
         this.context.waitTicks(2);
     }
 
     private int robotId() {
-        return this.server.computeOnServer(server -> robot(player(server)).getId());
+        return this.server.computeOnServer(server -> this.robot(player(server)).getId());
     }
 
-    private Vec3 robotFace() {
-        final int id = this.robotId();
+    private Vec3 robotFace(final int id) {
         return this.context.computeOnClient(
                 client -> this.face(client.level.getEntity(id).position()));
     }
@@ -576,8 +578,8 @@ public final class RoboBuddyShowcase {
         this.onPlayer(
                 player ->
                         check(
-                                robot(player).getMode() == mode,
-                                "Expected " + mode + ", found " + robot(player).getMode()));
+                                this.robot(player).getMode() == mode,
+                                "Expected " + mode + ", found " + this.robot(player).getMode()));
     }
 
     /** One scene: puts everything in place off camera, then films {@code play} as one stage. */
@@ -589,12 +591,6 @@ public final class RoboBuddyShowcase {
             final Runnable play) {
         this.onPlayer(setup);
         this.context.waitTicks(SCENE_SETTLE_TICKS);
-        ClientGameTestWaits.waitForServer(
-                this.context,
-                this.server,
-                minecraftServer -> !minecraftServer.tickRateManager().isSprinting(),
-                ACTION_TIMEOUT_TICKS,
-                "the server is back at its normal speed");
         ClientGameTestWaits.waitForWholeView(this.context, RENDER_IDLE_TICKS, LOAD_TIMEOUT_TICKS);
 
         final String id = "robobuddy." + name;
@@ -664,10 +660,8 @@ public final class RoboBuddyShowcase {
         return level.getEntitiesOfClass(RobotEntity.class, this.yard);
     }
 
-    private static RobotEntity robot(final ServerPlayer player) {
-        return player.level()
-                .getEntitiesOfClass(RobotEntity.class, player.getBoundingBox().inflate(24.0D))
-                .getFirst();
+    private RobotEntity robot(final ServerPlayer player) {
+        return this.robots(player.level()).getFirst();
     }
 
     private int count(final ServerPlayer player, final BlockPos chest, final Item item) {
