@@ -69,6 +69,7 @@ public final class RoboBuddyShowcase {
     private static final int SCENE_START_TICKS = 6;
     private static final int READ_TICKS = 25;
     private static final int TURN_TICKS = 12;
+    private static final int HALF_TURN_TICKS = 30;
     private static final int ACTION_TIMEOUT_TICKS = 100;
     private static final int WORK_TIMEOUT_TICKS = 900;
     private static final int FIGHT_TIMEOUT_TICKS = 400;
@@ -341,7 +342,7 @@ public final class RoboBuddyShowcase {
                 () -> {
                     this.walk(this.at(1.0D, 13.5D));
                     ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.face(this.at(12.5D, 13.5D)), TURN_TICKS);
+                            this.context, this.face(this.at(12.5D, 13.5D)), HALF_TURN_TICKS);
                     this.awaitServer(
                             player -> this.robot(player).distanceTo(player) < 5.0F,
                             ACTION_TIMEOUT_TICKS,
@@ -636,12 +637,13 @@ public final class RoboBuddyShowcase {
 
     private void awaitServer(
             final Predicate<ServerPlayer> condition, final int timeoutTicks, final String what) {
-        ClientGameTestWaits.waitForServer(
+        // The companion may stand still at a chest for a moment.
+        ClientGameTestStages.hold(() -> ClientGameTestWaits.waitForServer(
                 this.context,
                 this.server,
                 minecraftServer -> condition.test(player(minecraftServer)),
                 timeoutTicks,
-                what);
+                what));
     }
 
     /** Replaces every companion in the yard with one. */
