@@ -73,12 +73,12 @@ public final class RoboBuddyShowcase {
     private static final int WORK_TIMEOUT_TICKS = 900;
     private static final int FIGHT_TIMEOUT_TICKS = 400;
 
-    private static final double YARD_WEST = -4.0D;
+    private static final double YARD_SOUTH = 16.5D;
 
-    /** West of the yard, so no scene clears it away. It has been in Stay since the crafting. */
-    private static final Vec3 SLEEPER = new Vec3(-8.0D, 0.0D, 13.5D);
+    /** South of the yard, so no scene clears it away. It has been in Stay since the crafting. */
+    private static final Vec3 SLEEPER = new Vec3(6.5D, 0.0D, 17.6D);
 
-    private static final Vec3 SLEEPER_VIEW = SLEEPER.add(4.5D, 0.0D, 0.0D);
+    private static final Vec3 SLEEPER_VIEW = SLEEPER.add(0.0D, 0.0D, -4.5D);
 
     private static final int FOREVER_TICKS = 1_000_000;
 
@@ -122,7 +122,7 @@ public final class RoboBuddyShowcase {
         this.lamp = new BlockPos(11, floor, 3);
         this.table = new BlockPos(13, floor, 9);
         this.chassis = new BlockPos(13, floor, 11);
-        this.yard = new AABB(YARD_WEST, floor - 4, -24, 40, floor + 16, 40);
+        this.yard = new AABB(-24, floor - 4, -24, 40, floor + 16, YARD_SOUTH);
     }
 
     public static void run(final ClientGameTestContext context) {
@@ -269,7 +269,7 @@ public final class RoboBuddyShowcase {
                                     player,
                                     SLEEPER.add(0.0D, this.floor, 0.0D),
                                     EnumRobotMode.STAY,
-                                    -WEST);
+                                    NORTH);
                     this.sleeper.setNoAi(true); // it keeps facing the camera
                     player.level()
                             .setBlockAndUpdate(this.chassis, Blocks.IRON_BLOCK.defaultBlockState());
@@ -335,12 +335,12 @@ public final class RoboBuddyShowcase {
                 "sleep",
                 "Asleep",
                 "Left alone in Stay it falls asleep, and it wakes when you come close",
-                player -> this.place(player, SLEEPER_VIEW.add(0.0D, this.floor, 0.0D), WEST),
+                player -> this.place(player, SLEEPER_VIEW.add(0.0D, this.floor, 0.0D), SOUTH),
                 () -> {
                     this.onPlayer(
                             player -> check(this.sleeper.isRobotSleeping(), "It must be asleep"));
                     this.rest(READ_TICKS);
-                    this.walk(SLEEPER.add(2.2D, this.floor, 0.0D));
+                    this.walk(SLEEPER.add(0.0D, this.floor, -2.0D));
                     ClientGameTestPlayerActions.turnTowards(
                             this.context, this.robotFace(this.sleeper.getId()), TURN_TICKS);
                     this.awaitServer(
@@ -503,12 +503,13 @@ public final class RoboBuddyShowcase {
                 "Its face shows how it feels",
                 player -> {
                     this.hold(player, ItemStack.EMPTY);
-                    this.place(player, this.at(6.5D, 17.0D), NORTH);
+                    this.place(player, this.at(6.5D, 15.5D), NORTH);
+                    this.sleeper.discard();
                     final EnumRobotEmotion[] faces = EnumRobotEmotion.values();
                     for (int face = 0; face < faces.length; face++) {
                         final double x = 6.5D + (face - (faces.length - 1) / 2.0D) * FACE_SPACING;
                         final RobotEntity robot =
-                                this.add(player, this.at(x, 12.0D), EnumRobotMode.FOLLOW, SOUTH);
+                                this.add(player, this.at(x, 10.5D), EnumRobotMode.FOLLOW, SOUTH);
                         robot.setNoAi(true);
                         robot.express(faces[face], FOREVER_TICKS);
                     }
@@ -552,7 +553,8 @@ public final class RoboBuddyShowcase {
 
     private void useRobot() {
         final int id = this.robotId();
-        ClientGameTestPlayerActions.turnTowards(this.context, this.robotFace(this.robotId()), TURN_TICKS / 2);
+        ClientGameTestPlayerActions.turnTowards(
+                this.context, this.robotFace(this.robotId()), TURN_TICKS / 2);
         ClientGameTestPlayerActions.requireLookingAtEntity(this.context, id);
         ClientGameTestPlayerActions.click(this.context, options -> options.keyUse);
         this.context.waitTicks(2);
