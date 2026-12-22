@@ -876,7 +876,8 @@ public final class RoboBuddyGameTests {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
         final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
-        owner.teleportTo(owner.getX() + FAR_AWAY, owner.getY(), owner.getZ());
+        // Up, not sideways: 40 blocks to the side stands the plot of another test.
+        owner.teleportTo(owner.getX(), owner.getY() + FAR_AWAY, owner.getZ());
         final Zombie[] attacker = new Zombie[1];
         helper.startSequence()
                 .thenExecuteAfter(
