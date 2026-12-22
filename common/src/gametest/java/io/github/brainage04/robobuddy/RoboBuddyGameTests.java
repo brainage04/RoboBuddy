@@ -321,6 +321,7 @@ public final class RoboBuddyGameTests {
             Items.GOLD_INGOT,
             Items.REDSTONE,
             Items.LAPIS_LAZULI,
+            Items.AMETHYST_SHARD,
             Items.EMERALD,
             Items.DIAMOND,
             Items.NETHERITE_SCRAP,
