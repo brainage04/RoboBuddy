@@ -77,10 +77,14 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
         context.runOnClient(
                 client -> {
                     if (!client.gui.hud.isHidden()) {
+                        // film-setting: the pictures show the companion alone
                         client.gui.hud.toggle();
                     }
+                    // film-setting: the texture details stay readable in close-ups
                     client.options.gamma().set(1.0);
+                    // film-setting: the poses include heal and sleep particles
                     client.options.particles().set(ParticleStatus.ALL);
+                    // film-setting: only the stage is in view
                     client.options.renderDistance().set(8);
                 });
         ClientGameTestServers.withDedicatedServer(
@@ -111,8 +115,11 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                         .create()) {
             world.getServer().runCommand("gamemode spectator @a");
             world.getServer().runCommand("gamerule spawn_mobs false");
+            // film-setting: every picture has the same light
             world.getServer().runCommand("weather clear");
+            // film-setting: every picture has the same light
             world.getServer().runCommand("time set " + GAME_TIME_DAY);
+            // film-setting: every picture has the same light
             world.getServer().runCommand("time pause");
             this.buildStage(context, world);
             this.faceGallery(context, world);
@@ -179,6 +186,7 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
             final int fov,
             final double pitch,
             final ClientGameTestContext context) {
+        // film-setting: close-ups and wide shots use different lenses
         context.runOnClient(client -> client.options.fov().set(fov));
         final double ground = this.stage.getY();
         world.getServer()
