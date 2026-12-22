@@ -10,3 +10,5 @@ The project has two Gradle modules:
 `./gradlew :fabric:runProductionClientGameTest` plays the mod in a real client and writes screenshots of every emotion and pose to `fabric/build/run/clientGameTest/shots`.
 
 `tools/generate_assets.py` draws the robot, glow, block, item and particle textures into `common/src/main/resources/assets/robobuddy`.
+
+`./gradlew :fabric:runVanillaServerClientGameTest` joins a plain vanilla server, which has no RoboBuddy, and checks that the client connects, that no RoboBuddy item is offered in creative there and that taking one does not get the player kicked. It is not part of `runAllGameTests`.

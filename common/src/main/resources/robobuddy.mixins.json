@@ -6,6 +6,8 @@
     "AnvilMenuMixin"
   ],
   "client": [
+    "HotbarMixin",
+    "MultiPlayerGameModeMixin"
   ],
   "server": [
   ],
