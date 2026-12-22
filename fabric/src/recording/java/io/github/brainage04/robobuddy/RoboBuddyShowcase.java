@@ -27,7 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.Item;
@@ -625,7 +625,7 @@ public final class RoboBuddyShowcase {
     }
 
     private void husk(final ServerLevel level, final Vec3 position, final float health) {
-        final Husk husk = EntityType.HUSK.create(level, EntitySpawnReason.COMMAND);
+        final Husk husk = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
         husk.snapTo(position.x, position.y, position.z, SOUTH, 0.0F);
         husk.setHealth(health);
         level.addFreshEntity(husk);
