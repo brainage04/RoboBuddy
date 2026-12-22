@@ -41,8 +41,7 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
     }
 
     private static ModelLayerLocation location(final RobotModel.EnumLayer layer) {
-        return new ModelLayerLocation(
-                RoboBuddy.id("robot"), layer.name().toLowerCase(Locale.ROOT));
+        return new ModelLayerLocation(RoboBuddy.id("robot"), layer.name().toLowerCase(Locale.ROOT));
     }
 
     private static RobotModel bake(

@@ -17,9 +17,7 @@ import org.jetbrains.annotations.NotNull;
  * and mode are never lost.
  */
 public final class RobotCoreItem extends BlockItem {
-    public RobotCoreItem(
-            final @NotNull Block block,
-            final @NotNull Item.Properties properties) {
+    public RobotCoreItem(final @NotNull Block block, final @NotNull Item.Properties properties) {
         super(block, properties);
     }
 

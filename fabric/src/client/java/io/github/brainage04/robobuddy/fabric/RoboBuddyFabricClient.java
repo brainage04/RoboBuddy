@@ -17,8 +17,7 @@ public final class RoboBuddyFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         EntityRenderers.register(ModEntities.ROBOT, RobotRenderer::new);
         RobotRenderer.registerModelLayers(
-                (location, layer) ->
-                        ModelLayerRegistry.registerModelLayer(location, layer::get));
+                (location, layer) -> ModelLayerRegistry.registerModelLayer(location, layer::get));
         ParticleProviderRegistry.getInstance()
                 .register(ModParticles.SLEEP_Z, HeartParticle.Provider::new);
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)

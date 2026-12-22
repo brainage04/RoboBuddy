@@ -24,8 +24,7 @@ public final class RobotCoreBlock extends HorizontalDirectionalBlock {
 
     public RobotCoreBlock(final @NotNull BlockBehaviour.Properties properties) {
         super(properties);
-        this.registerDefaultState(
-                this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     @Override
