@@ -1,6 +1,6 @@
 # RoboBuddy
 
-RoboBuddy is a Fabric mod for Minecraft 26.3 that adds a craftable robot companion which follows you, sorts your chests and shows how it feels on its face screen.
+RoboBuddy is a Fabric and NeoForge mod for Minecraft 26.3 that adds a craftable robot companion which follows you, sorts your chests and shows how it feels on its face screen.
 
 ## Features
 
@@ -22,7 +22,7 @@ RoboBuddy is a Fabric mod for Minecraft 26.3 that adds a craftable robot compani
 
 - Minecraft 26.3
 - Java 25+
-- Fabric Loader 0.19.5+ w/ [Fabric API](https://modrinth.com/mod/fabric-api)
+- Fabric Loader 0.19.5+ w/ [Fabric API](https://modrinth.com/mod/fabric-api) or NeoForge 26.3.0.99+
 
 ## Documentation
 
