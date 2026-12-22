@@ -3,6 +3,7 @@ package io.github.brainage04.robobuddy.robot.work;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -85,26 +86,25 @@ public final class WorkContext {
         return this.nearest(
                 containers,
                 target ->
-                        !target.input()
-                                && !this.isBlocked(target.pos())
-                                && SortingRules.matches(stack, target.container())
-                                && SortingRules.capacity(stack, target.container()) > 0);
+                        SortingRules.matches(stack, target.container())
+                                && this.accepts(target, stack));
     }
 
     /** The nearest destination chest with room for the stack, used when no chest matches it. */
     public @Nullable ContainerTarget stashDestination(
             final @NotNull ItemStack stack, final @NotNull List<ContainerTarget> containers) {
-        return this.nearest(
-                containers,
-                target ->
-                        !target.input()
-                                && !this.isBlocked(target.pos())
-                                && SortingRules.capacity(stack, target.container()) > 0);
+        return this.nearest(containers, target -> this.accepts(target, stack));
+    }
+
+    private boolean accepts(final ContainerTarget target, final ItemStack stack) {
+        return !target.input()
+                && !this.isBlocked(target.pos())
+                && SortingRules.capacity(stack, target.container()) > 0;
     }
 
     public @Nullable ContainerTarget nearest(
             final @NotNull List<ContainerTarget> containers,
-            final @NotNull java.util.function.Predicate<ContainerTarget> filter) {
+            final @NotNull Predicate<ContainerTarget> filter) {
         ContainerTarget best = null;
         double bestDistance = Double.MAX_VALUE;
         for (final ContainerTarget target : containers) {

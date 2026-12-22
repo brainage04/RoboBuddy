@@ -443,12 +443,12 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         for (int slot = 0; slot < this.pouch.getContainerSize(); slot++) {
             final ItemStack stack = this.pouch.getItem(slot);
             if (!stack.isEmpty()) {
-                shown = stack.copy();
+                shown = stack;
                 break;
             }
         }
         if (!ItemStack.matches(shown, this.getItemBySlot(EquipmentSlot.MAINHAND))) {
-            this.setItemSlot(EquipmentSlot.MAINHAND, shown);
+            this.setItemSlot(EquipmentSlot.MAINHAND, shown.copy());
         }
     }
 

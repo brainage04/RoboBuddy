@@ -5,7 +5,12 @@ import io.github.brainage04.robobuddy.RoboBuddy;
 import io.github.brainage04.robobuddy.client.model.RobotModel;
 import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
+import java.util.Locale;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
@@ -14,44 +19,42 @@ import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderState, RobotModel> {
-    public static final ModelLayerLocation BODY_LAYER = layer("body");
-    public static final ModelLayerLocation FACE_LAYER = layer("face");
-    public static final ModelLayerLocation HEART_LAYER = layer("heart");
-    public static final ModelLayerLocation BULB_LAYER = layer("bulb");
-
     private static final Identifier TEXTURE = RoboBuddy.id("textures/entity/robot.png");
     private static final Identifier GLOW_TEXTURE = RoboBuddy.id("textures/entity/robot_glow.png");
     private static final float SHADOW_RADIUS = 0.35F;
     private static final float MILLIS_PER_SECOND = 1000.0F;
 
     public RobotRenderer(final @NotNull EntityRendererProvider.Context context) {
-        super(
-                context,
-                new RobotModel(context.bakeLayer(BODY_LAYER), RobotModel.EnumLayer.BODY),
-                SHADOW_RADIUS);
-        this.addLayer(
-                new RobotGlowLayer(
-                        this,
-                        new RobotModel(context.bakeLayer(FACE_LAYER), RobotModel.EnumLayer.FACE),
-                        GLOW_TEXTURE,
-                        RobotGlow::faceColor));
-        this.addLayer(
-                new RobotGlowLayer(
-                        this,
-                        new RobotModel(context.bakeLayer(HEART_LAYER), RobotModel.EnumLayer.HEART),
-                        GLOW_TEXTURE,
-                        RobotGlow::heartColor));
-        this.addLayer(
-                new RobotGlowLayer(
-                        this,
-                        new RobotModel(context.bakeLayer(BULB_LAYER), RobotModel.EnumLayer.BULB),
-                        GLOW_TEXTURE,
-                        RobotGlow::bulbColor));
+        super(context, bake(context, RobotModel.EnumLayer.BODY), SHADOW_RADIUS);
+        this.addGlow(context, RobotModel.EnumLayer.FACE, RobotGlow::faceColor);
+        this.addGlow(context, RobotModel.EnumLayer.HEART, RobotGlow::heartColor);
+        this.addGlow(context, RobotModel.EnumLayer.BULB, RobotGlow::bulbColor);
         this.addLayer(new ItemInHandLayer<>(this));
     }
 
-    private static ModelLayerLocation layer(final String name) {
-        return new ModelLayerLocation(RoboBuddy.id("robot"), name);
+    /** Passes every model layer to the loader's registry. */
+    public static void registerModelLayers(
+            final @NotNull BiConsumer<ModelLayerLocation, Supplier<LayerDefinition>> registry) {
+        for (final RobotModel.EnumLayer layer : RobotModel.EnumLayer.values()) {
+            registry.accept(location(layer), () -> RobotModel.createLayer(layer));
+        }
+    }
+
+    private static ModelLayerLocation location(final RobotModel.EnumLayer layer) {
+        return new ModelLayerLocation(
+                RoboBuddy.id("robot"), layer.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static RobotModel bake(
+            final EntityRendererProvider.Context context, final RobotModel.EnumLayer layer) {
+        return new RobotModel(context.bakeLayer(location(layer)), layer);
+    }
+
+    private void addGlow(
+            final EntityRendererProvider.Context context,
+            final RobotModel.EnumLayer layer,
+            final ToIntFunction<RobotRenderState> color) {
+        this.addLayer(new RobotGlowLayer(this, bake(context, layer), GLOW_TEXTURE, color));
     }
 
     @Override

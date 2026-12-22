@@ -2,7 +2,6 @@ package io.github.brainage04.robobuddy;
 
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
-import io.github.brainage04.robobuddy.client.RoboBuddyClient;
 import io.github.brainage04.robobuddy.registry.ModBlocks;
 import io.github.brainage04.robobuddy.registry.ModEntities;
 import io.github.brainage04.robobuddy.registry.ModItems;
@@ -91,10 +90,6 @@ public class RoboBuddyClientGameTest implements FabricClientGameTest {
                 server -> {
                     context.computeOnClient(
                             client -> {
-                                if (!RoboBuddyClient.isInitialized()) {
-                                    throw new AssertionError(
-                                            "The client initializer must run before the join");
-                                }
                                 if (client.level == null || client.player == null) {
                                     throw new AssertionError(
                                             "The client must join the dedicated server");

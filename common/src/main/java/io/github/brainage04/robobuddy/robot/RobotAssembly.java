@@ -18,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -61,14 +62,8 @@ public final class RobotAssembly {
         if (robot == null) {
             return false;
         }
-        level.setBlock(
-                chassisPos.above(),
-                Blocks.AIR.defaultBlockState(),
-                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-        level.setBlock(
-                chassisPos,
-                Blocks.AIR.defaultBlockState(),
-                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        level.setBlock(chassisPos.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(chassisPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         final Vec3 base = Vec3.atBottomCenterOf(chassisPos);
         robot.snapTo(base.x, base.y + SPAWN_Y_OFFSET, base.z, facing.toYRot(), 0.0F);
         // A tame companion without an owner would sit forever (SitWhenOrderedToGoal), so a

@@ -1,7 +1,5 @@
 package io.github.brainage04.robobuddy.fabric;
 
-import io.github.brainage04.robobuddy.client.RoboBuddyClient;
-import io.github.brainage04.robobuddy.client.model.RobotModel;
 import io.github.brainage04.robobuddy.client.renderer.RobotRenderer;
 import io.github.brainage04.robobuddy.registry.ModEntities;
 import io.github.brainage04.robobuddy.registry.ModParticles;
@@ -15,17 +13,10 @@ public final class RoboBuddyFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EntityRenderers.register(ModEntities.ROBOT, RobotRenderer::new);
-        ModelLayerRegistry.registerModelLayer(
-                RobotRenderer.BODY_LAYER, () -> RobotModel.createLayer(RobotModel.EnumLayer.BODY));
-        ModelLayerRegistry.registerModelLayer(
-                RobotRenderer.FACE_LAYER, () -> RobotModel.createLayer(RobotModel.EnumLayer.FACE));
-        ModelLayerRegistry.registerModelLayer(
-                RobotRenderer.HEART_LAYER,
-                () -> RobotModel.createLayer(RobotModel.EnumLayer.HEART));
-        ModelLayerRegistry.registerModelLayer(
-                RobotRenderer.BULB_LAYER, () -> RobotModel.createLayer(RobotModel.EnumLayer.BULB));
+        RobotRenderer.registerModelLayers(
+                (location, layer) ->
+                        ModelLayerRegistry.registerModelLayer(location, layer::get));
         ParticleProviderRegistry.getInstance()
                 .register(ModParticles.SLEEP_Z, HeartParticle.Provider::new);
-        RoboBuddyClient.initialize();
     }
 }

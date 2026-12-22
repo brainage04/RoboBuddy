@@ -4,6 +4,7 @@ import io.github.brainage04.robobuddy.robot.RobotAssembly;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -18,7 +19,7 @@ import org.jetbrains.annotations.NotNull;
 public final class RobotCoreItem extends BlockItem {
     public RobotCoreItem(
             final @NotNull Block block,
-            final @NotNull net.minecraft.world.item.Item.Properties properties) {
+            final @NotNull Item.Properties properties) {
         super(block, properties);
     }
 

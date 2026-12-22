@@ -2,6 +2,7 @@ package io.github.brainage04.robobuddy.block;
 
 import io.github.brainage04.robobuddy.robot.RobotAssembly;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -24,7 +25,7 @@ public final class RobotCoreBlock extends HorizontalDirectionalBlock {
     public RobotCoreBlock(final @NotNull BlockBehaviour.Properties properties) {
         super(properties);
         this.registerDefaultState(
-                this.stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
+                this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     @Override
