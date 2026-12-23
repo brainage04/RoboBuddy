@@ -17,6 +17,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.core.BlockPos;
@@ -30,6 +31,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,6 +39,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -106,6 +109,7 @@ public final class RoboBuddyShowcase {
     private final BlockPos lamp;
     private final BlockPos table;
     private final BlockPos chassis;
+    private final BlockPos dispenser;
     private final AABB yard;
     private RobotEntity sleeper;
 
@@ -123,6 +127,7 @@ public final class RoboBuddyShowcase {
         this.lamp = new BlockPos(11, floor, 3);
         this.table = new BlockPos(13, floor, 9);
         this.chassis = new BlockPos(13, floor, 11);
+        this.dispenser = new BlockPos(2, floor, 13);
         this.yard = new AABB(-24, floor - 4, -24, 40, floor + 16, YARD_SOUTH);
     }
 
@@ -228,6 +233,7 @@ public final class RoboBuddyShowcase {
         this.filmModes();
         this.filmWork();
         this.filmFights();
+        this.filmDye();
         this.filmRepair();
         this.filmFaces();
     }
@@ -449,6 +455,33 @@ public final class RoboBuddyShowcase {
                 });
     }
 
+    private void filmDye() {
+        this.scene(
+                "dye",
+                "Dye it",
+                "Any dye colours its antenna and its heart",
+                player -> {
+                    this.hold(player, new ItemStack(Items.RED_DYE));
+                    player.getInventory().setItem(1, new ItemStack(Items.LIME_DYE));
+                    this.place(player, this.at(5.5D, 13.5D), WEST);
+                    this.spawn(player, this.at(3.3D, 13.5D), EnumRobotMode.STAY, -WEST)
+                            .setNoAi(true); // it keeps facing the camera
+                },
+                () -> {
+                    this.useRobot();
+                    this.rest(READ_TICKS);
+                    this.context.getInput().pressKey(options -> options.keyHotbarSlots[1]);
+                    this.rest(SCENE_START_TICKS);
+                    this.useRobot();
+                    this.onPlayer(
+                            player ->
+                                    check(
+                                            this.robot(player).getDye() == DyeColor.LIME,
+                                            "The second dye must replace the first"));
+                    this.rest(READ_TICKS);
+                });
+    }
+
     private void filmRepair() {
         this.scene(
                 "broken",
@@ -503,19 +536,27 @@ public final class RoboBuddyShowcase {
 
     private void filmFaces() {
         this.scene(
-                "claim",
-                "Claim a companion",
-                "One without an owner joins whoever clicks it with an empty hand",
+                "dispenser",
+                "Built by a dispenser",
+                "Nobody owns this one until you click it with an empty hand",
                 player -> {
                     this.hold(player, ItemStack.EMPTY);
-                    this.place(player, this.at(5.5D, 13.5D), WEST);
-                    final RobotEntity robot =
-                            this.spawn(player, this.at(3.3D, 13.5D), EnumRobotMode.FOLLOW, -WEST);
-                    robot.setNoAi(true); // it keeps facing the camera
-                    robot.setTame(false, true);
-                    robot.setOwner(null);
+                    this.place(player, this.at(6.0D, 13.5D), WEST);
+                    this.robots(player.level()).forEach(Entity::discard);
+                    this.buildDispenser(player.level());
                 },
                 () -> {
+                    ClientGameTestPlayerActions.turnTowards(
+                            this.context,
+                            Vec3.atBottomCenterOf(this.dispenser.above()).add(0.0D, 0.06D, 0.0D),
+                            TURN_TICKS);
+                    ClientGameTestPlayerActions.useOnBlock(this.context, this.dispenser.above());
+                    this.awaitServer(
+                            player -> !this.robots(player.level()).isEmpty(),
+                            ACTION_TIMEOUT_TICKS,
+                            "the dispenser builds a companion");
+                    this.onPlayer(player -> this.robot(player).setNoAi(true));
+                    this.rest(READ_TICKS);
                     this.useRobot();
                     this.onPlayer(
                             player ->
@@ -532,6 +573,9 @@ public final class RoboBuddyShowcase {
                     this.hold(player, ItemStack.EMPTY);
                     this.place(player, this.at(6.5D, 15.5D), NORTH);
                     this.robots(player.level()).forEach(Entity::discard);
+                    final BlockState air = Blocks.AIR.defaultBlockState();
+                    player.level().setBlockAndUpdate(this.dispenser.above(), air);
+                    player.level().setBlockAndUpdate(this.dispenser, air);
                     final EnumRobotEmotion[] faces = EnumRobotEmotion.values();
                     for (int face = 0; face < faces.length; face++) {
                         final double x = 6.5D + (face - (faces.length - 1) / 2.0D) * FACE_SPACING;
@@ -542,6 +586,37 @@ public final class RoboBuddyShowcase {
                     }
                 },
                 () -> this.rest(READ_TICKS * 3));
+        this.scene(
+                "advancements",
+                "Seven advancements",
+                "Each thing you do with it for the first time counts",
+                player ->
+                        player.getAdvancements()
+                                .setSelectedTab(
+                                        player.level()
+                                                .getServer()
+                                                .getAdvancements()
+                                                .get(RoboBuddy.id("root"))),
+                () -> {
+                    this.context.getInput().pressKey(options -> options.keyAdvancements);
+                    this.context.waitForScreen(AdvancementsScreen.class);
+                    this.rest(READ_TICKS * 2);
+                    this.context.getInput().pressKey(options -> options.keyAdvancements);
+                    this.context.waitFor(client -> client.gui.screen() == null);
+                });
+    }
+
+    /** A dispenser with a core in it, facing an iron block, and a button on top. */
+    private void buildDispenser(final ServerLevel level) {
+        level.setBlockAndUpdate(this.dispenser.east(), Blocks.IRON_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(
+                this.dispenser,
+                Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+        ((Container) level.getBlockEntity(this.dispenser))
+                .setItem(0, new ItemStack(ModItems.ROBOT_CORE));
+        level.setBlockAndUpdate(
+                this.dispenser.above(),
+                Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACE, AttachFace.FLOOR));
     }
 
     /** Opens the crafting table, fills the grid with the mouse and takes {@code result}. */
