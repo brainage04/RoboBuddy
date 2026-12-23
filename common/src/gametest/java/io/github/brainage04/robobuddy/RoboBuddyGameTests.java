@@ -1548,15 +1548,15 @@ public final class RoboBuddyGameTests {
     }
 
     @ServerGameTest(maxTicks = 100)
-    public static void boardingABoatEndsTheTaskInHand(final GameTestHelper helper) {
+    public static void boardingEndsTheTaskInHand(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
         chest(
                 helper,
-                new BlockPos(1, 1, 1),
+                INPUT_CHEST,
                 Blocks.COPPER_CHEST.weathering().unaffected(),
                 new ItemStack(Items.OAK_PLANKS, GROUP_COUNT));
-        chest(helper, new BlockPos(6, 1, 1), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
+        chest(helper, new BlockPos(6, 1, 5), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
         final RobotEntity robot = ownedRobot(helper, CHASSIS, owner);
         robot.setNoAi(true);
         robot.setMode(EnumRobotMode.WORK);
