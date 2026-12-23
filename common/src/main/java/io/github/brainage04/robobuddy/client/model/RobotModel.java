@@ -97,7 +97,8 @@ public final class RobotModel extends EntityModel<RobotRenderState>
                     Map.entry("sleepy", new Uv(0, 15)),
                     Map.entry("eating_ore", new Uv(10, 15)),
                     Map.entry("idle", new Uv(20, 15)),
-                    Map.entry("idle_blink", new Uv(30, 15)));
+                    Map.entry("idle_blink", new Uv(30, 15)),
+                    Map.entry("hurt", new Uv(40, 15)));
 
     // joints
     private static final PartPose RIG_POSE = PartPose.offset(0.0F, 24.0F, 0.0F);
@@ -144,6 +145,16 @@ public final class RobotModel extends EntityModel<RobotRenderState>
     private static final float COMBAT_LEFT_ARM_PITCH = -0.6F;
     private static final Wave COMBAT_GUARD = new Wave(0.5F, 0.06F);
     private static final Wave WORRIED_SHIVER = new Wave(1.7F, 0.03F);
+    private static final Pose HURT_POSE = new Pose(0.22F, 0.5F, 0.0F, 0.0F, 0.0F);
+    private static final Wave HURT_TREMBLE = new Wave(2.2F, 0.06F);
+    private static final float HURT_TREMBLE_PHASE = 1.3F;
+    private static final float HURT_SLUMP = 1.2F;
+    private static final float HURT_ARM_PITCH = -0.6F;
+    private static final float HURT_ARM_CLUTCH = 0.45F;
+    private static final float ANTENNA_DROOP = 0.5F;
+    private static final float BLEND_EPSILON = 0.001F;
+    private static final int JOINT_CHANNELS = 6;
+    private static final EnumRobotEmotion[] EMOTIONS = EnumRobotEmotion.values();
 
     private static final float IDLE_CYCLE_TICKS = 420.0F;
     private static final int IDLE_PHASE_STRIDE = 53;
@@ -230,6 +241,9 @@ public final class RobotModel extends EntityModel<RobotRenderState>
     private final ModelPart heart;
     private final ModelPart heartLow;
     private final Map<String, ModelPart> faces = new LinkedHashMap<>();
+    private final ModelPart[] blended;
+    private final float[] standingPose;
+    private final float[] postureMix;
 
     public RobotModel(final @NotNull ModelPart root, final @NotNull EnumLayer layer) {
         super(root);
@@ -247,6 +261,18 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         for (final String name : FACE_CELLS.keySet()) {
             this.faces.put(name, this.head.getChild("face_" + name));
         }
+        this.blended =
+                new ModelPart[] {
+                    this.rig,
+                    this.body,
+                    this.head,
+                    this.rightArm,
+                    this.leftArm,
+                    this.rightLeg,
+                    this.leftLeg
+                };
+        this.standingPose = new float[this.blended.length * JOINT_CHANNELS];
+        this.postureMix = new float[this.blended.length * JOINT_CHANNELS];
     }
 
     /** The face cells of {@code robot_glow.png} as {part name, {u, v}}. */
@@ -374,19 +400,59 @@ public final class RobotModel extends EntityModel<RobotRenderState>
     public void setupAnim(final @NotNull RobotRenderState state) {
         super.setupAnim(state);
         final float t = state.ageInTicks;
+        final float sit = unit(state.sitWeight);
+        final float sleep = unit(state.sleepWeight);
         this.showFace(state);
-        this.heart.visible = !state.lowHealth;
-        this.heartLow.visible = state.lowHealth;
-        if (state.sleeping) {
-            this.poseSleeping(t);
-        } else if (state.sitting) {
+        final boolean cracked = state.lowHealth || state.emotion == EnumRobotEmotion.HURT;
+        this.heart.visible = !cracked;
+        this.heartLow.visible = cracked;
+        this.poseStanding(state, t);
+        if (sit > BLEND_EPSILON) {
+            this.capture(this.standingPose);
+            this.resetPose();
             this.poseSitting(state);
-        } else {
-            this.poseStanding(state, t);
+            this.mix(this.standingPose, 1.0F - sit);
         }
-        this.animateAntenna(state, t);
-        this.applyActions(state, t);
-        this.applyHurtAndAttack(state);
+        if (sleep > BLEND_EPSILON) {
+            this.capture(this.postureMix);
+            this.resetPose();
+            this.poseSleeping(t);
+            this.mix(this.postureMix, 1.0F - sleep);
+        }
+        this.animateAntenna(state, t, sleep);
+        this.applyActions(state, t, sleep);
+        this.applyFlinchAndAttack(state);
+    }
+
+    private static float unit(final float weight) {
+        return Mth.clamp(weight, 0.0F, 1.0F);
+    }
+
+    /** Writes every blended joint into {@code out}. */
+    private void capture(final float[] out) {
+        int at = 0;
+        for (final ModelPart part : this.blended) {
+            out[at++] = part.x;
+            out[at++] = part.y;
+            out[at++] = part.z;
+            out[at++] = part.xRot;
+            out[at++] = part.yRot;
+            out[at++] = part.zRot;
+        }
+    }
+
+    /** Sets every blended joint to {@code other} at {@code otherWeight} and itself at the rest. */
+    private void mix(final float[] other, final float otherWeight) {
+        final float own = 1.0F - otherWeight;
+        int at = 0;
+        for (final ModelPart part : this.blended) {
+            part.x = other[at++] * otherWeight + part.x * own;
+            part.y = other[at++] * otherWeight + part.y * own;
+            part.z = other[at++] * otherWeight + part.z * own;
+            part.xRot = other[at++] * otherWeight + part.xRot * own;
+            part.yRot = other[at++] * otherWeight + part.yRot * own;
+            part.zRot = other[at++] * otherWeight + part.zRot * own;
+        }
     }
 
     private void showFace(final RobotRenderState state) {
@@ -407,86 +473,126 @@ public final class RobotModel extends EntityModel<RobotRenderState>
     private void poseStanding(final RobotRenderState state, final float t) {
         final float walk = state.walkAnimationPos * WALK_FREQUENCY;
         final float speed = Math.min(state.walkAnimationSpeed, 1.0F);
+        final float carry = unit(state.carryWeight);
         this.rightLeg.xRot = Mth.cos(walk) * LEG_SWING * speed;
         this.leftLeg.xRot = Mth.cos(walk + Mth.PI) * LEG_SWING * speed;
         this.rig.y -= Math.abs(Mth.sin(walk)) * WALK_BOB * speed;
         this.head.xRot = state.xRot * DEG;
         this.head.yRot = state.yRot * DEG;
 
-        if (state.carrying) {
-            final float bob = CARRY_BOB.at(t);
-            this.rightArm.xRot = CARRY_ARM_PITCH + bob;
-            this.leftArm.xRot = CARRY_ARM_PITCH - bob;
-            this.rightArm.zRot = -CARRY_ARM_SPREAD;
-            this.leftArm.zRot = CARRY_ARM_SPREAD;
-        } else {
-            this.rightArm.xRot = Mth.cos(walk + Mth.PI) * ARM_SWING * speed;
-            this.leftArm.xRot = Mth.cos(walk) * ARM_SWING * speed;
-            this.rightArm.zRot = ARM_REST_ANGLE + ARM_REST_SWAY.at(t);
-            this.leftArm.zRot = -ARM_REST_ANGLE - ARM_REST_SWAY.at(t + ARM_REST_SWAY_PHASE);
-        }
+        final float bob = CARRY_BOB.at(t);
+        this.rightArm.xRot =
+                Mth.lerp(carry, Mth.cos(walk + Mth.PI) * ARM_SWING * speed, CARRY_ARM_PITCH + bob);
+        this.leftArm.xRot =
+                Mth.lerp(carry, Mth.cos(walk) * ARM_SWING * speed, CARRY_ARM_PITCH - bob);
+        this.rightArm.zRot =
+                Mth.lerp(carry, ARM_REST_ANGLE + ARM_REST_SWAY.at(t), -CARRY_ARM_SPREAD);
+        this.leftArm.zRot =
+                Mth.lerp(
+                        carry,
+                        -ARM_REST_ANGLE - ARM_REST_SWAY.at(t + ARM_REST_SWAY_PHASE),
+                        CARRY_ARM_SPREAD);
 
-        switch (state.emotion) {
-            case HAPPY -> {
-                this.applyPose(HAPPY_POSE);
-                this.rig.y -= HAPPY_BOUNCE.bounce(t);
-                this.head.zRot += HAPPY_SWAY.at(t);
+        float calm = 0.0F;
+        for (final EnumRobotEmotion shown : EMOTIONS) {
+            final float w = state.emotionWeight(shown);
+            if (w <= BLEND_EPSILON) {
+                continue;
             }
-            case CURIOUS -> {
-                this.applyPose(CURIOUS_POSE);
-                this.head.yRot += CURIOUS_GLANCE.at(t);
-            }
-            case FOCUSED_WORKING -> {
-                this.applyPose(FOCUSED_POSE);
-                if (!state.carrying && speed < STILL_SPEED) {
-                    this.rightArm.xRot = FOCUSED_ARM_PITCH + FOCUSED_TYPING.at(t);
-                    this.leftArm.xRot = FOCUSED_ARM_PITCH - FOCUSED_TYPING.at(t);
+            switch (shown) {
+                case HAPPY -> {
+                    this.applyPose(HAPPY_POSE, w);
+                    this.rig.y -= HAPPY_BOUNCE.bounce(t) * w;
+                    this.head.zRot += HAPPY_SWAY.at(t) * w;
                 }
-            }
-            case COMBAT_ALERT -> {
-                this.applyPose(COMBAT_POSE);
-                if (state.swingAnimation <= 0.0F) {
-                    this.rightArm.xRot = COMBAT_RIGHT_ARM_PITCH + COMBAT_GUARD.at(t);
-                    this.leftArm.xRot = COMBAT_LEFT_ARM_PITCH;
+                case CURIOUS -> {
+                    this.applyPose(CURIOUS_POSE, w);
+                    this.head.yRot += CURIOUS_GLANCE.at(t) * w;
                 }
+                case FOCUSED_WORKING -> {
+                    this.applyPose(FOCUSED_POSE, w);
+                    final float typing = w * (1.0F - carry) * (1.0F - unit(speed / STILL_SPEED));
+                    this.rightArm.xRot =
+                            Mth.lerp(
+                                    typing,
+                                    this.rightArm.xRot,
+                                    FOCUSED_ARM_PITCH + FOCUSED_TYPING.at(t));
+                    this.leftArm.xRot =
+                            Mth.lerp(
+                                    typing,
+                                    this.leftArm.xRot,
+                                    FOCUSED_ARM_PITCH - FOCUSED_TYPING.at(t));
+                }
+                case COMBAT_ALERT -> {
+                    this.applyPose(COMBAT_POSE, w);
+                    this.rightArm.xRot =
+                            Mth.lerp(
+                                    w,
+                                    this.rightArm.xRot,
+                                    COMBAT_RIGHT_ARM_PITCH + COMBAT_GUARD.at(t));
+                    this.leftArm.xRot = Mth.lerp(w, this.leftArm.xRot, COMBAT_LEFT_ARM_PITCH);
+                }
+                case WORRIED_LOW_HP -> {
+                    this.applyPose(WORRIED_POSE, w);
+                    this.body.zRot += WORRIED_SHIVER.at(t) * w;
+                }
+                case HURT -> this.poseHurt(w, t);
+                default -> calm += w;
             }
-            case WORRIED_LOW_HP -> {
-                this.applyPose(WORRIED_POSE);
-                this.body.zRot += WORRIED_SHIVER.at(t);
-            }
-            default -> this.idleVariety(state, t, speed);
         }
+        this.idleVariety(state, t, speed, carry, calm);
     }
 
-    private void applyPose(final Pose pose) {
-        this.body.xRot += pose.bodyPitch;
-        this.head.xRot += pose.headPitch;
-        this.head.zRot += pose.headRoll;
-        this.rightArm.zRot += pose.armSpread;
-        this.leftArm.zRot -= pose.armSpread;
-        this.rightLeg.xRot -= pose.legStride;
-        this.leftLeg.xRot += pose.legStride;
+    /** Hunched and bowed, arms drawn in over the chest, trembling and sunk a little lower. */
+    private void poseHurt(final float w, final float t) {
+        this.applyPose(HURT_POSE, w);
+        this.body.zRot += HURT_TREMBLE.at(t) * w;
+        this.head.zRot += HURT_TREMBLE.at(t + HURT_TREMBLE_PHASE) * w;
+        this.rig.y += HURT_SLUMP * w;
+        this.rightArm.xRot = Mth.lerp(w, this.rightArm.xRot, HURT_ARM_PITCH);
+        this.leftArm.xRot = Mth.lerp(w, this.leftArm.xRot, HURT_ARM_PITCH);
+        this.rightArm.zRot -= HURT_ARM_CLUTCH * w;
+        this.leftArm.zRot += HURT_ARM_CLUTCH * w;
     }
 
-    /** Three idle animations that take turns: a curious head tilt, a look around and a stretch. */
-    private void idleVariety(final RobotRenderState state, final float t, final float speed) {
-        if (speed > IDLE_MOVING_SPEED || state.carrying) {
+    private void applyPose(final Pose pose, final float weight) {
+        this.body.xRot += pose.bodyPitch * weight;
+        this.head.xRot += pose.headPitch * weight;
+        this.head.zRot += pose.headRoll * weight;
+        this.rightArm.zRot += pose.armSpread * weight;
+        this.leftArm.zRot -= pose.armSpread * weight;
+        this.rightLeg.xRot -= pose.legStride * weight;
+        this.leftLeg.xRot += pose.legStride * weight;
+    }
+
+    /**
+     * Three idle animations that take turns: a curious head tilt, a look around and a stretch. They
+     * fade out as the companion starts walking or carrying.
+     */
+    private void idleVariety(
+            final RobotRenderState state,
+            final float t,
+            final float speed,
+            final float carry,
+            final float weight) {
+        final float still = weight * (1.0F - carry) * (1.0F - unit(speed / IDLE_MOVING_SPEED));
+        if (still <= BLEND_EPSILON) {
             return;
         }
         final float phase =
                 Math.floorMod((int) t + state.idlePhase * IDLE_PHASE_STRIDE, (int) IDLE_CYCLE_TICKS)
                         + t % 1.0F;
         if (TILT_WINDOW.contains(phase)) {
-            final float swing = Mth.sin(TILT_WINDOW.progress(phase) * Mth.PI);
+            final float swing = Mth.sin(TILT_WINDOW.progress(phase) * Mth.PI) * still;
             this.head.zRot += swing * TILT_ROLL;
             this.head.xRot += swing * TILT_PITCH;
         } else if (LOOK_WINDOW.contains(phase)) {
             final float p = LOOK_WINDOW.progress(phase);
-            this.head.yRot += Mth.sin(p * Mth.TWO_PI) * LOOK_SWEEP * Mth.sin(p * Mth.PI);
+            this.head.yRot += Mth.sin(p * Mth.TWO_PI) * LOOK_SWEEP * Mth.sin(p * Mth.PI) * still;
         } else if (STRETCH_WINDOW.contains(phase)) {
-            final float swing = Mth.sin(STRETCH_WINDOW.progress(phase) * Mth.PI);
-            this.rightArm.xRot = STRETCH_ARM_PITCH * swing;
-            this.leftArm.xRot = STRETCH_ARM_PITCH * swing;
+            final float swing = Mth.sin(STRETCH_WINDOW.progress(phase) * Mth.PI) * still;
+            this.rightArm.xRot = Mth.lerp(swing, this.rightArm.xRot, STRETCH_ARM_PITCH);
+            this.leftArm.xRot = Mth.lerp(swing, this.leftArm.xRot, STRETCH_ARM_PITCH);
             this.body.xRot += STRETCH_BODY_PITCH * swing;
             this.head.xRot += STRETCH_HEAD_PITCH * swing;
         }
@@ -519,7 +625,7 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         this.head.xRot = SLEEPING_HEAD_PITCH;
     }
 
-    private void animateAntenna(final RobotRenderState state, final float t) {
+    private void animateAntenna(final RobotRenderState state, final float t, final float sleep) {
         final float walk = Math.min(state.walkAnimationSpeed, 1.0F);
         this.antenna.xRot +=
                 ANTENNA_NOD.at(t)
@@ -527,15 +633,13 @@ public final class RobotModel extends EntityModel<RobotRenderState>
                                 * ANTENNA_WALK_SWAY
                                 * walk;
         this.antenna.zRot += ANTENNA_ROLL.at(t);
-        if (state.emotion == EnumRobotEmotion.HAPPY) {
-            this.antenna.zRot += ANTENNA_HAPPY_WAGGLE.at(t);
-        }
-        if (state.sleeping) {
-            this.antenna.xRot = SLEEPING_ANTENNA_PITCH;
-        }
+        this.antenna.zRot +=
+                ANTENNA_HAPPY_WAGGLE.at(t) * state.emotionWeight(EnumRobotEmotion.HAPPY);
+        this.antenna.xRot += ANTENNA_DROOP * state.emotionWeight(EnumRobotEmotion.HURT);
+        this.antenna.xRot = Mth.lerp(sleep, this.antenna.xRot, SLEEPING_ANTENNA_PITCH);
     }
 
-    private void applyActions(final RobotRenderState state, final float t) {
+    private void applyActions(final RobotRenderState state, final float t, final float sleep) {
         final float chest = state.actionProgress(EnumRobotAction.REACH_CHEST);
         final float deposit = state.actionProgress(EnumRobotAction.DEPOSIT);
         final float reach = Math.max(chest, deposit);
@@ -570,7 +674,10 @@ public final class RobotModel extends EntityModel<RobotRenderState>
             this.body.xRot += HARVEST_BEND * w;
             this.head.xRot += HARVEST_HEAD_PITCH * w;
             this.rightArm.xRot =
-                    HARVEST_ARM_BASE + HARVEST_ARM_SWIPE * Mth.sin(harvest * Mth.TWO_PI);
+                    Mth.lerp(
+                            w,
+                            this.rightArm.xRot,
+                            HARVEST_ARM_BASE + HARVEST_ARM_SWIPE * Mth.sin(harvest * Mth.TWO_PI));
         }
         final float press = state.actionProgress(EnumRobotAction.PRESS);
         if (press >= 0.0F) {
@@ -579,29 +686,34 @@ public final class RobotModel extends EntityModel<RobotRenderState>
             this.body.yRot -= PRESS_TURN * w;
         }
         final float wave = state.actionProgress(EnumRobotAction.WAVE);
-        if (wave >= 0.0F && !state.sleeping) {
+        if (wave >= 0.0F) {
             final float ease =
-                    Math.min(1.0F, Math.min(wave * WAVE_EASE_RATE, (1.0F - wave) * WAVE_EASE_RATE));
+                    Math.min(1.0F, Math.min(wave * WAVE_EASE_RATE, (1.0F - wave) * WAVE_EASE_RATE))
+                            * (1.0F - sleep);
             this.rightArm.xRot = Mth.lerp(ease, this.rightArm.xRot, 0.0F);
             this.rightArm.zRot =
                     Mth.lerp(ease, this.rightArm.zRot, WAVE_ARM_RAISE + WAVE_ARM_WAGGLE.at(t));
-            this.rig.y -= Math.abs(Mth.sin(wave * Mth.PI * WAVE_HOP_CYCLES)) * WAVE_HOP_HEIGHT;
+            this.rig.y -=
+                    Math.abs(Mth.sin(wave * Mth.PI * WAVE_HOP_CYCLES))
+                            * WAVE_HOP_HEIGHT
+                            * (1.0F - sleep);
         }
     }
 
-    private void applyHurtAndAttack(final RobotRenderState state) {
-        if (state.hurt > 0.0F) {
-            this.body.xRot += HURT_BODY_PITCH * state.hurt;
-            this.head.xRot += HURT_HEAD_PITCH * state.hurt;
-            this.body.zRot += HURT_SHAKE.at(state.ageInTicks) * state.hurt;
-            this.rightArm.xRot += HURT_ARM_FLING * state.hurt;
-            this.leftArm.xRot += HURT_ARM_FLING * state.hurt;
+    private void applyFlinchAndAttack(final RobotRenderState state) {
+        final float flinch = state.flinch;
+        if (Math.abs(flinch) > BLEND_EPSILON) {
+            this.body.xRot += HURT_BODY_PITCH * flinch;
+            this.head.xRot += HURT_HEAD_PITCH * flinch;
+            this.body.zRot += HURT_SHAKE.at(state.ageInTicks) * flinch;
+            this.rightArm.xRot += HURT_ARM_FLING * flinch;
+            this.leftArm.xRot += HURT_ARM_FLING * flinch;
         }
         if (state.swingAnimation > 0.0F) {
             final float w = Mth.sin(state.swingAnimation * Mth.PI);
             this.body.xRot += ATTACK_BODY_PITCH * w;
-            this.rightArm.xRot = ATTACK_RIGHT_ARM_PITCH * w;
-            this.leftArm.xRot = ATTACK_LEFT_ARM_PITCH * w;
+            this.rightArm.xRot = Mth.lerp(w, this.rightArm.xRot, ATTACK_RIGHT_ARM_PITCH);
+            this.leftArm.xRot = Mth.lerp(w, this.leftArm.xRot, ATTACK_LEFT_ARM_PITCH);
             this.rig.z -= ATTACK_LUNGE * w;
         }
     }

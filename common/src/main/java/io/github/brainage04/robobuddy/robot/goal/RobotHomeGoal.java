@@ -29,6 +29,7 @@ public final class RobotHomeGoal extends Goal {
     public boolean canUse() {
         final BlockPos home = this.target();
         return home != null
+                && !this.robot.isPassenger()
                 && this.robot.getTarget() == null
                 && home.distToCenterSqr(this.robot.position()) > RETURN_DISTANCE_SQR;
     }
@@ -37,6 +38,7 @@ public final class RobotHomeGoal extends Goal {
     public boolean canContinueToUse() {
         final BlockPos home = this.target();
         return home != null
+                && !this.robot.isPassenger()
                 && !this.robot.getNavigation().isDone()
                 && home.distToCenterSqr(this.robot.position()) > ARRIVED_DISTANCE_SQR;
     }

@@ -82,12 +82,22 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
                 entity, state, this.itemModelResolver, partialTicks);
         state.emotion = entity.getEmotion();
         state.sleeping = entity.isRobotSleeping();
-        state.sitting = entity.isInSittingPose() && !state.sleeping;
+        state.sitting = (entity.isInSittingPose() || entity.isPassenger()) && !state.sleeping;
         state.carrying = !entity.getMainHandItem().isEmpty();
         state.lowHealth = entity.isLowHealth();
         state.healthFraction = entity.getHealth() / entity.getMaxHealth();
         state.hurt = entity.hurtDuration > 0 ? (float) entity.hurtTime / entity.hurtDuration : 0.0F;
         state.idlePhase = entity.getId();
+        state.dye = entity.getDye();
+        entity.poseBlend()
+                .update(
+                        state.ageInTicks,
+                        state.emotion,
+                        state.sitting,
+                        state.sleeping,
+                        state.carrying,
+                        state.hurt);
+        state.applyBlend(entity.poseBlend());
         for (final EnumRobotAction action : EnumRobotAction.values()) {
             state.actionSeconds[action.ordinal()] =
                     entity.animation(action).isStarted()

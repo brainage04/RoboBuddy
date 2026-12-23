@@ -1,11 +1,13 @@
 package io.github.brainage04.robobuddy.robot.work;
 
+import io.github.brainage04.robobuddy.registry.ModSounds;
+import io.github.brainage04.robobuddy.registry.ModStats;
 import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -61,9 +63,9 @@ public final class DeliverTask extends ContainerTask {
     }
 
     @Override
-    protected boolean transfer(final ContainerTarget target) {
+    protected int transfer(final ContainerTarget target) {
         final SimpleContainer pouch = this.context.robot.getInventory();
-        boolean moved = false;
+        int moved = 0;
         for (int slot = 0; slot < pouch.getContainerSize(); slot++) {
             final ItemStack stack = pouch.getItem(slot);
             if (stack.isEmpty()
@@ -71,15 +73,15 @@ public final class DeliverTask extends ContainerTask {
                 continue;
             }
             final ItemStack rest = SortingRules.insert(target.container(), stack);
-            moved |= rest.getCount() != stack.getCount();
+            moved += stack.getCount() - rest.getCount();
             pouch.setItem(slot, rest);
         }
         return moved;
     }
 
     @Override
-    protected void finished(final ContainerTarget visited, final boolean moved) {
-        if (!moved) {
+    protected void finished(final ContainerTarget visited, final int moved) {
+        if (moved == 0) {
             return;
         }
         if (this.pressSwitchNextTo(visited.pos())) {
@@ -111,6 +113,11 @@ public final class DeliverTask extends ContainerTask {
 
     @Override
     protected SoundEvent sound() {
-        return SoundEvents.COPPER_GOLEM_ITEM_DROP;
+        return ModSounds.DELIVER;
+    }
+
+    @Override
+    protected Identifier statistic() {
+        return ModStats.ITEMS_DELIVERED;
     }
 }

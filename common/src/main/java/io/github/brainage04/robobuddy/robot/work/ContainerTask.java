@@ -1,8 +1,11 @@
 package io.github.brainage04.robobuddy.robot.work;
 
 import io.github.brainage04.robobuddy.robot.EnumRobotAction;
+import io.github.brainage04.robobuddy.robot.EnumRobotMilestone;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.Container;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,14 +30,22 @@ abstract class ContainerTask extends WorkTask {
 
     protected abstract @Nullable ContainerTarget choose();
 
-    /** Moves items at the half-way mark. Returns whether anything moved. */
-    protected abstract boolean transfer(ContainerTarget target);
+    /** Moves items at the half-way mark. Returns how many items moved. */
+    protected abstract int transfer(ContainerTarget target);
 
     protected abstract EnumRobotAction action();
 
     protected abstract SoundEvent sound();
 
-    protected void finished(final ContainerTarget visited, final boolean moved) {}
+    /** The custom statistic that counts the items this task moves. */
+    protected abstract Identifier statistic();
+
+    /** The milestone the owner earns for the first visit that moves items, or null for none. */
+    protected @Nullable EnumRobotMilestone milestone() {
+        return null;
+    }
+
+    protected void finished(final ContainerTarget visited, final int moved) {}
 
     @Override
     public boolean start() {
@@ -90,10 +101,13 @@ abstract class ContainerTask extends WorkTask {
             this.context.robot.triggerAction(this.action());
         }
         if (this.interactTicks == TRANSFER_TICK) {
-            final boolean moved = this.transfer(visiting);
+            final int moved = this.transfer(visiting);
             this.context.robot.playSoundAt(this.sound(), 1.0F);
-            if (!moved) {
+            if (moved == 0) {
                 this.context.block(visiting.pos());
+            } else {
+                this.context.robot.gameEvent(GameEvent.ENTITY_ACTION);
+                this.context.robot.recordAction(this.statistic(), moved, this.milestone());
             }
             this.finished(visiting, moved);
         }

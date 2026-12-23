@@ -1,11 +1,14 @@
 package io.github.brainage04.robobuddy.robot.work;
 
+import io.github.brainage04.robobuddy.registry.ModSounds;
+import io.github.brainage04.robobuddy.registry.ModStats;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
@@ -87,6 +90,9 @@ public final class PickupTask extends WorkTask {
             final int taken = stack.getCount() - rest.getCount();
             if (taken > 0) {
                 robot.take(item, taken);
+                robot.playSoundAt(ModSounds.PICK_UP, 1.0F);
+                robot.gameEvent(GameEvent.ENTITY_ACTION);
+                robot.recordAction(ModStats.ITEMS_COLLECTED, taken, null);
             }
             if (rest.isEmpty()) {
                 item.discard();
