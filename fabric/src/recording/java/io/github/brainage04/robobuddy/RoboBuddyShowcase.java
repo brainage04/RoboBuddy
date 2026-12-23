@@ -638,12 +638,14 @@ public final class RoboBuddyShowcase {
     private void awaitServer(
             final Predicate<ServerPlayer> condition, final int timeoutTicks, final String what) {
         // The companion may stand still at a chest for a moment.
-        ClientGameTestStages.hold(() -> ClientGameTestWaits.waitForServer(
-                this.context,
-                this.server,
-                minecraftServer -> condition.test(player(minecraftServer)),
-                timeoutTicks,
-                what));
+        ClientGameTestStages.hold(
+                () ->
+                        ClientGameTestWaits.waitForServer(
+                                this.context,
+                                this.server,
+                                minecraftServer -> condition.test(player(minecraftServer)),
+                                timeoutTicks,
+                                what));
     }
 
     /** Replaces every companion in the yard with one. */
