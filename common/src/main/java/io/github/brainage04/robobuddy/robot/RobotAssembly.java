@@ -2,6 +2,8 @@ package io.github.brainage04.robobuddy.robot;
 
 import io.github.brainage04.robobuddy.registry.ModComponents;
 import io.github.brainage04.robobuddy.registry.ModEntities;
+import io.github.brainage04.robobuddy.registry.ModSounds;
+import io.github.brainage04.robobuddy.registry.ModStats;
 import io.github.brainage04.robobuddy.registry.ModTags;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -11,16 +13,17 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -34,7 +37,6 @@ public final class RobotAssembly {
     private static final int PARTICLE_BURST = 24;
     private static final double PARTICLE_SPREAD = 0.35;
     private static final double PARTICLE_SPEED = 0.08;
-    private static final float CHIME_PITCH = 1.2F;
     private static final double SUMMON_TRIGGER_RANGE = 5.0;
 
     private RobotAssembly() {}
@@ -70,10 +72,15 @@ public final class RobotAssembly {
         // companion nobody placed stays wild until someone claims it with an empty hand.
         if (placer instanceof Player player) {
             robot.tame(player);
+            player.awardStat(ModStats.ROBOTS_ASSEMBLED);
         }
         final Component name = coreStack.get(DataComponents.CUSTOM_NAME);
         if (name != null) {
             robot.setCustomName(name);
+        }
+        final DyeColor dye = coreStack.get(ModComponents.ROBOT_DYE);
+        if (dye != null) {
+            robot.setDye(dye);
         }
         robot.setMode(coreStack.getOrDefault(ModComponents.ROBOT_MODE, EnumRobotMode.FOLLOW));
         serverLevel.addFreshEntity(robot);
@@ -84,6 +91,7 @@ public final class RobotAssembly {
         }
         robot.onAssembled();
         celebrate(serverLevel, robot);
+        robot.gameEvent(GameEvent.ENTITY_PLACE);
         serverLevel.updateNeighborsAt(chassisPos, Blocks.AIR);
         serverLevel.updateNeighborsAt(chassisPos.above(), Blocks.AIR);
         return true;
@@ -91,19 +99,9 @@ public final class RobotAssembly {
 
     private static void celebrate(final ServerLevel level, final RobotEntity robot) {
         level.playSound(
-                null,
-                robot.blockPosition(),
-                SoundEvents.COPPER_GOLEM_SPAWN,
-                SoundSource.NEUTRAL,
-                1.0F,
-                1.0F);
+                null, robot.blockPosition(), ModSounds.AWAKEN, SoundSource.NEUTRAL, 1.0F, 1.0F);
         level.playSound(
-                null,
-                robot.blockPosition(),
-                SoundEvents.AMETHYST_BLOCK_RESONATE,
-                SoundSource.NEUTRAL,
-                1.0F,
-                CHIME_PITCH);
+                null, robot.blockPosition(), ModSounds.POWER_UP, SoundSource.NEUTRAL, 1.0F, 1.0F);
         level.sendParticles(
                 ParticleTypes.END_ROD,
                 robot.getX(),

@@ -2,6 +2,7 @@ package io.github.brainage04.robobuddy.item;
 
 import io.github.brainage04.robobuddy.robot.RobotAssembly;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -17,6 +18,8 @@ import org.jetbrains.annotations.NotNull;
  * and mode are never lost.
  */
 public final class RobotCoreItem extends BlockItem {
+    public static final String ASSEMBLY_HINT_KEY = "robobuddy.message.assembly_hint";
+
     public RobotCoreItem(final @NotNull Block block, final @NotNull Item.Properties properties) {
         super(block, properties);
     }
@@ -29,6 +32,10 @@ public final class RobotCoreItem extends BlockItem {
                 || !level.getBlockState(chassisPos.above()).canBeReplaced()) {
             final BlockPos placePos = new BlockPlaceContext(context).getClickedPos();
             if (!RobotAssembly.isChassis(level.getBlockState(placePos.below()))) {
+                if (!level.isClientSide() && context.getPlayer() != null) {
+                    context.getPlayer()
+                            .sendOverlayMessage(Component.translatable(ASSEMBLY_HINT_KEY));
+                }
                 return InteractionResult.FAIL;
             }
             return super.useOn(context);

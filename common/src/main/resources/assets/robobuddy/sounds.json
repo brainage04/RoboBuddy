@@ -1,0 +1,58 @@
+{
+  "entity.robot.awaken": {
+    "subtitle": "subtitles.robobuddy.robot.awaken",
+    "sounds": [
+      { "name": "minecraft:entity.copper_golem.spawn", "type": "event", "pitch": 1.15 }
+    ]
+  },
+  "entity.robot.power_up": {
+    "subtitle": "subtitles.robobuddy.robot.power_up",
+    "sounds": [
+      { "name": "minecraft:block.amethyst_block.resonate", "type": "event", "pitch": 1.2 }
+    ]
+  },
+  "entity.robot.step": {
+    "subtitle": "subtitles.robobuddy.robot.step",
+    "sounds": [
+      { "name": "minecraft:entity.copper_golem.step", "type": "event", "pitch": 1.1, "volume": 0.8 },
+      { "name": "minecraft:entity.copper_golem.step", "type": "event", "pitch": 1.3, "volume": 0.7 }
+    ]
+  },
+  "entity.robot.pick_up": {
+    "subtitle": "subtitles.robobuddy.robot.pick_up",
+    "sounds": [
+      { "name": "minecraft:entity.copper_golem.no_item_get", "type": "event", "pitch": 1.2 }
+    ]
+  },
+  "entity.robot.deliver": {
+    "subtitle": "subtitles.robobuddy.robot.deliver",
+    "sounds": [
+      { "name": "minecraft:entity.copper_golem.item_drop", "type": "event", "pitch": 1.2 }
+    ]
+  },
+  "entity.robot.whimper": {
+    "subtitle": "subtitles.robobuddy.robot.whimper",
+    "sounds": [
+      { "name": "minecraft:entity.baby_wolf.whine", "type": "event", "pitch": 0.85, "volume": 0.9, "weight": 2 },
+      { "name": "minecraft:entity.allay.hurt", "type": "event", "pitch": 0.5, "volume": 0.8 }
+    ]
+  },
+  "entity.robot.shut_down": {
+    "subtitle": "subtitles.robobuddy.robot.shut_down",
+    "sounds": [
+      { "name": "minecraft:entity.copper_golem.death", "type": "event", "pitch": 0.65 }
+    ]
+  },
+  "entity.robot.munch": {
+    "subtitle": "subtitles.robobuddy.robot.munch",
+    "sounds": [
+      { "name": "minecraft:entity.generic.eat", "type": "event", "pitch": 1.4 }
+    ]
+  },
+  "entity.robot.chime": {
+    "subtitle": "subtitles.robobuddy.robot.chime",
+    "sounds": [
+      { "name": "minecraft:block.amethyst_block.chime", "type": "event" }
+    ]
+  }
+}

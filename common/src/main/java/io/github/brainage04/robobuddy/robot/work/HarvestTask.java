@@ -1,5 +1,6 @@
 package io.github.brainage04.robobuddy.robot.work;
 
+import io.github.brainage04.robobuddy.registry.ModStats;
 import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
 import java.util.List;
@@ -12,6 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import org.jetbrains.annotations.Nullable;
 
 /** Harvests a fully grown crop and replants it at age 0 for one seed. */
@@ -101,6 +103,8 @@ public final class HarvestTask extends WorkTask {
         final List<ItemStack> drops =
                 Block.getDrops(state, this.context.level, pos, null, robot, ItemStack.EMPTY);
         this.context.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
+        this.context.level.gameEvent(robot, GameEvent.BLOCK_DESTROY, pos);
+        robot.recordAction(ModStats.CROPS_HARVESTED, 1, null);
         final boolean replanted =
                 takeSeed(
                         drops,

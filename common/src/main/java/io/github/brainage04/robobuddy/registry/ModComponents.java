@@ -6,6 +6,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.item.DyeColor;
 
 public final class ModComponents {
     /** The mode a companion had when it was disassembled, restored when its core is used again. */
@@ -18,6 +19,16 @@ public final class ModComponents {
                             .networkSynchronized(
                                     ByteBufCodecs.idMapper(
                                             EnumRobotMode::byId, EnumRobotMode::ordinal))
+                            .build());
+
+    /** The accent colour a companion had when it was disassembled, restored with its core. */
+    public static final DataComponentType<DyeColor> ROBOT_DYE =
+            Registry.register(
+                    BuiltInRegistries.DATA_COMPONENT_TYPE,
+                    RoboBuddy.id("robot_dye"),
+                    DataComponentType.<DyeColor>builder()
+                            .persistent(DyeColor.CODEC)
+                            .networkSynchronized(DyeColor.STREAM_CODEC)
                             .build());
 
     private ModComponents() {}

@@ -15,7 +15,8 @@ public enum EnumRobotEmotion {
     COMBAT_ALERT,
     WORRIED_LOW_HP,
     SLEEPY,
-    EATING_ORE;
+    EATING_ORE,
+    HURT;
 
     private static final EnumRobotEmotion[] VALUES = values();
 

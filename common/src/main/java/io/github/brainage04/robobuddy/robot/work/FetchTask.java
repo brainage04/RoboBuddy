@@ -1,12 +1,15 @@
 package io.github.brainage04.robobuddy.robot.work;
 
+import io.github.brainage04.robobuddy.registry.ModSounds;
+import io.github.brainage04.robobuddy.registry.ModStats;
 import io.github.brainage04.robobuddy.robot.EnumRobotAction;
+import io.github.brainage04.robobuddy.robot.EnumRobotMilestone;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
@@ -40,11 +43,11 @@ public final class FetchTask extends ContainerTask {
     }
 
     @Override
-    protected boolean transfer(final ContainerTarget target) {
+    protected int transfer(final ContainerTarget target) {
         final SimpleContainer pouch = this.context.robot.getInventory();
         final Container source = target.container();
         final Map<BlockPos, SimpleContainer> planned = new HashMap<>();
-        boolean moved = false;
+        int moved = 0;
         for (int slot = 0; slot < source.getContainerSize(); slot++) {
             final ItemStack stack = source.getItem(slot);
             if (stack.isEmpty()) {
@@ -68,7 +71,7 @@ public final class FetchTask extends ContainerTask {
             if (taken > 0) {
                 SortingRules.insert(reserved, wanted.copyWithCount(taken));
                 source.removeItem(slot, taken);
-                moved = true;
+                moved += taken;
             }
         }
         source.setChanged();
@@ -113,6 +116,16 @@ public final class FetchTask extends ContainerTask {
 
     @Override
     protected SoundEvent sound() {
-        return SoundEvents.COPPER_GOLEM_ITEM_GET;
+        return ModSounds.PICK_UP;
+    }
+
+    @Override
+    protected Identifier statistic() {
+        return ModStats.ITEMS_FETCHED;
+    }
+
+    @Override
+    protected EnumRobotMilestone milestone() {
+        return EnumRobotMilestone.FETCHED;
     }
 }

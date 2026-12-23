@@ -2,8 +2,12 @@ package io.github.brainage04.robobuddy.client.renderer;
 
 import io.github.brainage04.robobuddy.robot.EnumRobotAction;
 import io.github.brainage04.robobuddy.robot.EnumRobotEmotion;
+import io.github.brainage04.robobuddy.robot.RobotPoseBlend;
 import java.util.Arrays;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
+import net.minecraft.world.item.DyeColor;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /** Everything the companion's model and glow layers need from the entity, copied once per frame. */
 public final class RobotRenderState extends ArmedEntityRenderState {
@@ -20,6 +24,20 @@ public final class RobotRenderState extends ArmedEntityRenderState {
     /** 1 when the companion was just hurt, fading to 0. */
     public float hurt;
 
+    /** The accent colour of the antenna bulb and chest heart, or null when undyed. */
+    public @Nullable DyeColor dye;
+
+    /** The posture, carrying and emotion weights the model blends between, 0 to 1. */
+    public float sitWeight;
+
+    public float sleepWeight;
+    public float carryWeight;
+
+    /** {@link #hurt} after the flinch spring: it overshoots and rings instead of fading. */
+    public float flinch;
+
+    public final float[] emotionWeights = new float[EnumRobotEmotion.values().length];
+
     /** Spreads the idle animations of several companions apart. */
     public int idlePhase;
 
@@ -27,6 +45,32 @@ public final class RobotRenderState extends ArmedEntityRenderState {
 
     public RobotRenderState() {
         Arrays.fill(this.actionSeconds, NOT_RUNNING);
+        this.snapPose();
+    }
+
+    /** Copies the smoothed weights of {@code blend}. */
+    public void applyBlend(final @NotNull RobotPoseBlend blend) {
+        this.sitWeight = blend.sit();
+        this.sleepWeight = blend.sleep();
+        this.carryWeight = blend.carry();
+        this.flinch = blend.flinch();
+        for (final EnumRobotEmotion shown : EnumRobotEmotion.values()) {
+            this.emotionWeights[shown.ordinal()] = blend.emotion(shown);
+        }
+    }
+
+    /** Sets every weight straight to the discrete state, with no transition. */
+    public void snapPose() {
+        this.sitWeight = this.sitting ? 1.0F : 0.0F;
+        this.sleepWeight = this.sleeping ? 1.0F : 0.0F;
+        this.carryWeight = this.carrying ? 1.0F : 0.0F;
+        this.flinch = this.hurt;
+        Arrays.fill(this.emotionWeights, 0.0F);
+        this.emotionWeights[this.emotion.ordinal()] = 1.0F;
+    }
+
+    public float emotionWeight(final @NotNull EnumRobotEmotion shown) {
+        return Math.max(0.0F, Math.min(1.0F, this.emotionWeights[shown.ordinal()]));
     }
 
     public float actionSeconds(final EnumRobotAction action) {

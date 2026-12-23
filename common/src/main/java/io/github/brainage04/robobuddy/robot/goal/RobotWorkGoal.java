@@ -54,6 +54,7 @@ public final class RobotWorkGoal extends Goal {
     @Override
     public boolean canUse() {
         if (!this.robot.isWorking()
+                || this.robot.isPassenger()
                 || this.robot.isOrderedToSit()
                 || this.robot.getTarget() != null) {
             return false;

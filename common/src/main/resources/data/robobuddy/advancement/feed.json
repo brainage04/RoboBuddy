@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "id": "minecraft:diamond", "count": 1 },
+    "title": { "translate": "advancements.robobuddy.feed.title" },
+    "description": { "translate": "advancements.robobuddy.feed.description" },
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "robobuddy:assemble",
+  "criteria": {
+    "fed": { "trigger": "robobuddy:milestone", "conditions": { "milestone": "fed" } }
+  },
+  "requirements": [ [ "fed" ] ],
+  "rewards": { "experience": 100 },
+  "sends_telemetry_event": true
+}
