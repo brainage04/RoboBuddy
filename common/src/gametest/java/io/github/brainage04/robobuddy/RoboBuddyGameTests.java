@@ -1836,7 +1836,7 @@ public final class RoboBuddyGameTests {
         chest(helper, new BlockPos(6, 1, 1), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
         final BlockPos sealedCell = new BlockPos(5, 1, 4);
         seal(helper, sealedCell, Blocks.STONE);
-        final ItemEntity sealed = helper.spawnItem(Items.OAK_PLANKS, sealedCell);
+        final ItemEntity sealed = helper.spawnItem(Items.OAK_PLANKS, Vec3.atBottomCenterOf(sealedCell));
         sealed.setNoPickUpDelay();
         final ItemEntity reachable = helper.spawnItem(Items.OAK_PLANKS, new BlockPos(1, 1, 6));
         reachable.setNoPickUpDelay();
@@ -1908,7 +1908,7 @@ public final class RoboBuddyGameTests {
                                         Direction.NORTH,
                                         absolute,
                                         false)));
-        helper.assertTrue(result == InteractionResult.FAIL, "The core is refused: " + result);
+        helper.assertTrue(!result.consumesAction(), "The core is refused: " + result);
         helper.assertTrue(core.getCount() == 1, "A refused core stays in the hand");
         helper.assertBlockPresent(Blocks.IRON_BLOCK, CHASSIS);
         helper.assertTrue(

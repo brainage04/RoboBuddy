@@ -42,8 +42,7 @@ public final class RobotCoreItem extends BlockItem {
         }
         final var player = context.getPlayer();
         if (player != null
-                && (!player.mayBuild()
-                        || !level.mayInteract(player, chassisPos)
+                && (!level.mayInteract(player, chassisPos)
                         || !level.mayInteract(player, chassisPos.above()))) {
             return InteractionResult.FAIL;
         }
