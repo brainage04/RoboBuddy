@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.AnimationState;
 import org.jetbrains.annotations.NotNull;
 
 public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderState, RobotModel> {
@@ -100,10 +101,10 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
                         state.hurt);
         state.applyBlend(entity.poseBlend());
         for (final EnumRobotAction action : ACTIONS) {
+            final AnimationState animation = entity.animation(action);
             state.actionSeconds[action.ordinal()] =
-                    entity.animation(action).isStarted()
-                            ? entity.animation(action).getTimeInMillis(state.ageInTicks)
-                                    / MILLIS_PER_SECOND
+                    animation.isStarted()
+                            ? animation.getTimeInMillis(state.ageInTicks) / MILLIS_PER_SECOND
                             : RobotRenderState.NOT_RUNNING;
         }
     }
