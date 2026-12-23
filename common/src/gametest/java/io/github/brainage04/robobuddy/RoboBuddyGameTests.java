@@ -1053,7 +1053,6 @@ public final class RoboBuddyGameTests {
     private static final int PLACE_WAIT_TICKS = 40;
     private static final int EAT_VIBRATION_FREQUENCY = 8;
     private static final int PENDING_ITEM_STEPS = 400;
-    private static final int SENSOR_SETTLE_TICKS = 60;
     private static final double BORDER_OFFSET = 1000.0;
     private static final BlockPos CHASSIS = new BlockPos(3, 1, 3);
     private static final BlockPos INPUT_CHEST = new BlockPos(4, 1, 3);
@@ -1567,27 +1566,26 @@ public final class RoboBuddyGameTests {
         final ServerPlayer owner = mockOwner(helper);
         final BlockPos sensor = new BlockPos(6, 1, 6);
         final RobotEntity robot = ownedRobot(helper, CHASSIS, owner);
-        helper.startSequence()
-                .thenExecute(() -> helper.setBlock(sensor, Blocks.SCULK_SENSOR))
-                .thenExecuteAfter(
-                        SENSOR_SETTLE_TICKS,
-                        () -> {
-                            robot.setHealth(LOW_HEALTH);
-                            owner.setItemInHand(
-                                    InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND));
-                            robot.mobInteract(owner, InteractionHand.MAIN_HAND);
-                        })
-                .thenWaitUntil(
-                        () -> {
-                            helper.assertBlockProperty(
-                                    sensor, SculkSensorBlock.PHASE, SculkSensorPhase.ACTIVE);
-                            helper.assertTrue(
-                                    helper.getBlockEntity(sensor, SculkSensorBlockEntity.class)
-                                                    .getLastVibrationFrequency()
-                                            == EAT_VIBRATION_FREQUENCY,
-                                    "The sensor heard eating");
-                        })
-                .thenSucceed();
+        robot.setMode(EnumRobotMode.STAY);
+        helper.setBlock(sensor, Blocks.SCULK_SENSOR);
+        helper.succeedWhen(
+                () -> {
+                    // A sensor that heard something else is deaf for two seconds: eat again.
+                    if (helper.getBlockState(sensor).getValue(SculkSensorBlock.PHASE)
+                            == SculkSensorPhase.INACTIVE) {
+                        robot.setHealth(LOW_HEALTH);
+                        owner.setItemInHand(
+                                InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND));
+                        robot.mobInteract(owner, InteractionHand.MAIN_HAND);
+                    }
+                    helper.assertBlockProperty(
+                            sensor, SculkSensorBlock.PHASE, SculkSensorPhase.ACTIVE);
+                    helper.assertTrue(
+                            helper.getBlockEntity(sensor, SculkSensorBlockEntity.class)
+                                            .getLastVibrationFrequency()
+                                    == EAT_VIBRATION_FREQUENCY,
+                            "The sensor heard eating");
+                });
     }
 
     // ---- polish: statistics and progression
@@ -1836,7 +1834,8 @@ public final class RoboBuddyGameTests {
         chest(helper, new BlockPos(6, 1, 1), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
         final BlockPos sealedCell = new BlockPos(5, 1, 4);
         seal(helper, sealedCell, Blocks.STONE);
-        final ItemEntity sealed = helper.spawnItem(Items.OAK_PLANKS, Vec3.atBottomCenterOf(sealedCell));
+        final ItemEntity sealed =
+                helper.spawnItem(Items.OAK_PLANKS, Vec3.atBottomCenterOf(sealedCell));
         sealed.setNoPickUpDelay();
         final ItemEntity reachable = helper.spawnItem(Items.OAK_PLANKS, new BlockPos(1, 1, 6));
         reachable.setNoPickUpDelay();
