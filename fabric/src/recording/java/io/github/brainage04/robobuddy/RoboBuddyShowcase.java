@@ -337,14 +337,17 @@ public final class RoboBuddyShowcase {
                     this.hold(player, ItemStack.EMPTY);
                     this.place(player, this.at(10.5D, 13.5D), WEST);
                     this.sleeper.discard();
-                    this.spawn(player, this.at(12.5D, 13.5D), EnumRobotMode.FOLLOW, WEST);
+                    // It waits until the player has walked off, so it sets out in view.
+                    this.spawn(player, this.at(12.0D, 13.5D), EnumRobotMode.FOLLOW, WEST)
+                            .setNoAi(true);
                 },
                 () -> {
                     this.walk(this.at(1.0D, 13.5D));
                     ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.face(this.at(12.5D, 13.5D)), HALF_TURN_TICKS);
+                            this.context, this.face(this.at(12.0D, 13.5D)), HALF_TURN_TICKS);
+                    this.onPlayer(player -> this.robot(player).setNoAi(false));
                     this.awaitServer(
-                            player -> this.robot(player).distanceTo(player) < 5.0F,
+                            player -> this.robot(player).distanceTo(player) < 3.0F,
                             ACTION_TIMEOUT_TICKS,
                             "the companion catches up");
                     ClientGameTestPlayerActions.turnTowards(
