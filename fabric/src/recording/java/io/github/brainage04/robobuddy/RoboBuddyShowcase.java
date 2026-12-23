@@ -483,6 +483,7 @@ public final class RoboBuddyShowcase {
     }
 
     private void filmRepair() {
+        this.context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
         this.scene(
                 "broken",
                 "It leaves its core",
@@ -611,12 +612,16 @@ public final class RoboBuddyShowcase {
         level.setBlockAndUpdate(this.dispenser.east(), Blocks.IRON_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(
                 this.dispenser,
-                Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+                Blocks.DISPENSER
+                        .defaultBlockState()
+                        .setValue(DispenserBlock.FACING, Direction.EAST));
         ((Container) level.getBlockEntity(this.dispenser))
                 .setItem(0, new ItemStack(ModItems.ROBOT_CORE));
         level.setBlockAndUpdate(
                 this.dispenser.above(),
-                Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACE, AttachFace.FLOOR));
+                Blocks.STONE_BUTTON
+                        .defaultBlockState()
+                        .setValue(ButtonBlock.FACE, AttachFace.FLOOR));
     }
 
     /** Opens the crafting table, fills the grid with the mouse and takes {@code result}. */
