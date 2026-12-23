@@ -1,7 +1,7 @@
 package io.github.brainage04.robobuddy;
 
-import io.github.brainage04.robobuddy.gametest.ServerGameTest;
 import io.github.brainage04.robobuddy.block.RobotCoreBlock;
+import io.github.brainage04.robobuddy.gametest.ServerGameTest;
 import io.github.brainage04.robobuddy.registry.ModBlocks;
 import io.github.brainage04.robobuddy.registry.ModComponents;
 import io.github.brainage04.robobuddy.registry.ModEntities;
