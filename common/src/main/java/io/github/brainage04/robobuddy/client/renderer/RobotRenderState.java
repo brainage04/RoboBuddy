@@ -14,6 +14,9 @@ public final class RobotRenderState extends ArmedEntityRenderState {
     /** Seconds since the action started, or {@link #NOT_RUNNING}. */
     public static final float NOT_RUNNING = -1.0F;
 
+    private static final EnumRobotEmotion[] EMOTIONS = EnumRobotEmotion.values();
+    private static final int ACTION_COUNT = EnumRobotAction.values().length;
+
     public EnumRobotEmotion emotion = EnumRobotEmotion.IDLE_BLINK;
     public boolean sleeping;
     public boolean sitting;
@@ -36,12 +39,12 @@ public final class RobotRenderState extends ArmedEntityRenderState {
     /** {@link #hurt} after the flinch spring: it overshoots and rings instead of fading. */
     public float flinch;
 
-    public final float[] emotionWeights = new float[EnumRobotEmotion.values().length];
+    public final float[] emotionWeights = new float[EMOTIONS.length];
 
     /** Spreads the idle animations of several companions apart. */
     public int idlePhase;
 
-    public final float[] actionSeconds = new float[EnumRobotAction.values().length];
+    public final float[] actionSeconds = new float[ACTION_COUNT];
 
     public RobotRenderState() {
         Arrays.fill(this.actionSeconds, NOT_RUNNING);
@@ -54,7 +57,7 @@ public final class RobotRenderState extends ArmedEntityRenderState {
         this.sleepWeight = blend.sleep();
         this.carryWeight = blend.carry();
         this.flinch = blend.flinch();
-        for (final EnumRobotEmotion shown : EnumRobotEmotion.values()) {
+        for (final EnumRobotEmotion shown : EMOTIONS) {
             this.emotionWeights[shown.ordinal()] = blend.emotion(shown);
         }
     }

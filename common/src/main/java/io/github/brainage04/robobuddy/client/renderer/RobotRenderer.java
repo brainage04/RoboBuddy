@@ -23,6 +23,7 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
     private static final Identifier GLOW_TEXTURE = RoboBuddy.id("textures/entity/robot_glow.png");
     private static final float SHADOW_RADIUS = 0.35F;
     private static final float MILLIS_PER_SECOND = 1000.0F;
+    private static final EnumRobotAction[] ACTIONS = EnumRobotAction.values();
 
     public RobotRenderer(final @NotNull EntityRendererProvider.Context context) {
         super(context, bake(context, RobotModel.EnumLayer.BODY), SHADOW_RADIUS);
@@ -98,7 +99,7 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
                         state.carrying,
                         state.hurt);
         state.applyBlend(entity.poseBlend());
-        for (final EnumRobotAction action : EnumRobotAction.values()) {
+        for (final EnumRobotAction action : ACTIONS) {
             state.actionSeconds[action.ordinal()] =
                     entity.animation(action).isStarted()
                             ? entity.animation(action).getTimeInMillis(state.ageInTicks)
