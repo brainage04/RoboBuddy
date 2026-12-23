@@ -461,8 +461,8 @@ public final class RoboBuddyShowcase {
                 "Dye it",
                 "Any dye colours its antenna and its heart",
                 player -> {
-                    this.hold(player, new ItemStack(Items.RED_DYE));
-                    player.getInventory().setItem(1, new ItemStack(Items.LIME_DYE));
+                    this.hold(player, new ItemStack(Items.DYE.red()));
+                    player.getInventory().setItem(1, new ItemStack(Items.DYE.lime()));
                     this.place(player, this.at(5.5D, 13.5D), WEST);
                     this.spawn(player, this.at(3.3D, 13.5D), EnumRobotMode.STAY, -WEST)
                             .setNoAi(true); // it keeps facing the camera
