@@ -1,6 +1,8 @@
 package io.github.brainage04.robobuddy;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCrafting;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestMouse;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
@@ -46,6 +48,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -98,6 +101,9 @@ public final class RoboBuddyShowcase {
     private static final double FACE_SPACING = 1.3D;
     private static final double EYE_HEIGHT = 1.62D;
     private static final double WALK_STOP_DISTANCE = 0.4D;
+
+    /** The second tab of the advancement screen, in GUI pixels at the film's size. */
+    private static final Vec2 ROBOBUDDY_TAB = new Vec2(240.0F, 99.0F);
 
     private final ClientGameTestContext context;
     private final TestDedicatedServerContext server;
@@ -459,7 +465,7 @@ public final class RoboBuddyShowcase {
         this.scene(
                 "dye",
                 "Dye it",
-                "Any dye colours its antenna and its heart",
+                "Any dye colours its antenna",
                 player -> {
                     this.hold(player, new ItemStack(Items.DYE.red()));
                     player.getInventory().setItem(1, new ItemStack(Items.DYE.lime()));
@@ -556,7 +562,6 @@ public final class RoboBuddyShowcase {
                             player -> !this.robots(player.level()).isEmpty(),
                             ACTION_TIMEOUT_TICKS,
                             "the dispenser builds a companion");
-                    this.onPlayer(player -> this.robot(player).setNoAi(true));
                     this.rest(READ_TICKS);
                     this.useRobot();
                     this.onPlayer(
@@ -568,7 +573,7 @@ public final class RoboBuddyShowcase {
                 });
         this.scene(
                 "faces",
-                "Eight moods",
+                "Every mood",
                 "Its face shows how it feels",
                 player -> {
                     this.hold(player, ItemStack.EMPTY);
@@ -591,16 +596,12 @@ public final class RoboBuddyShowcase {
                 "advancements",
                 "Seven advancements",
                 "Each thing you do with it for the first time counts",
-                player ->
-                        player.getAdvancements()
-                                .setSelectedTab(
-                                        player.level()
-                                                .getServer()
-                                                .getAdvancements()
-                                                .get(RoboBuddy.id("root"))),
+                player -> {},
                 () -> {
                     this.context.getInput().pressKey(options -> options.keyAdvancements);
                     this.context.waitForScreen(AdvancementsScreen.class);
+                    ClientGameTestMouse.click(
+                            this.context, ROBOBUDDY_TAB, InputConstants.MOUSE_BUTTON_LEFT);
                     this.rest(READ_TICKS * 2);
                     this.context.getInput().pressKey(options -> options.keyAdvancements);
                     this.context.waitFor(client -> client.gui.screen() == null);
