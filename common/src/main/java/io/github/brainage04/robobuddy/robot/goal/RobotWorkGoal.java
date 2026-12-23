@@ -77,6 +77,7 @@ public final class RobotWorkGoal extends Goal {
     public boolean canContinueToUse() {
         return this.running != null
                 && this.robot.isWorking()
+                && !this.robot.isPassenger()
                 && !this.robot.isOrderedToSit()
                 && this.robot.getTarget() == null;
     }

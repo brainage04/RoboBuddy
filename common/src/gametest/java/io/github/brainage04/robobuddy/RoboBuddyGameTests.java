@@ -17,6 +17,7 @@ import io.github.brainage04.robobuddy.robot.EnumRobotMode;
 import io.github.brainage04.robobuddy.robot.RobotAssembly;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
 import io.github.brainage04.robobuddy.robot.RobotHealing;
+import io.github.brainage04.robobuddy.robot.goal.RobotWorkGoal;
 import io.github.brainage04.robobuddy.robot.work.ContainerScanner;
 import io.github.brainage04.robobuddy.robot.work.FetchTask;
 import io.github.brainage04.robobuddy.robot.work.HarvestTask;
@@ -1544,6 +1545,29 @@ public final class RoboBuddyGameTests {
                                     "A riding companion does not leave to work");
                         })
                 .thenSucceed();
+    }
+
+    @ServerGameTest(maxTicks = 100)
+    public static void boardingABoatEndsTheTaskInHand(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = mockOwner(helper);
+        chest(
+                helper,
+                new BlockPos(1, 1, 1),
+                Blocks.COPPER_CHEST.weathering().unaffected(),
+                new ItemStack(Items.OAK_PLANKS, GROUP_COUNT));
+        chest(helper, new BlockPos(6, 1, 1), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
+        final RobotEntity robot = ownedRobot(helper, CHASSIS, owner);
+        robot.setNoAi(true);
+        robot.setMode(EnumRobotMode.WORK);
+        final RobotWorkGoal goal = new RobotWorkGoal(robot);
+        helper.assertTrue(goal.canUse(), "There are planks to sort");
+        goal.start();
+        helper.assertTrue(goal.canContinueToUse(), "It keeps sorting on foot");
+        robot.startRiding(helper.spawn(EntityTypes.OAK_BOAT, CHASSIS), true, false);
+        helper.assertTrue(robot.isPassenger(), "It sits in the boat");
+        helper.assertFalse(goal.canContinueToUse(), "It stops sorting once it rides");
+        helper.succeed();
     }
 
     @ServerGameTest(maxTicks = 100)
