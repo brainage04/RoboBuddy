@@ -8,7 +8,7 @@ The project has three Gradle modules:
 - `fabric` holds the entrypoints, `fabric.mod.json`, the GameTest wrappers and the unit tests
 - `neoforge` holds the entrypoints, `neoforge.mods.toml` and the list of the same GameTests
 
-`./gradlew :fabric:runProductionClientGameTest` plays the mod in a real client and writes screenshots of every emotion and pose to `fabric/build/run/clientGameTest/shots`.
+`./gradlew :fabric:runProductionClientGameTest` plays the showcase film in a real client. Every scene checks what it shows. The film and the store pictures are in `fabric/src/recording`.
 
 `tools/generate_assets.py` draws the robot, glow, block, item and particle textures into `common/src/main/resources/assets/robobuddy`.
 
