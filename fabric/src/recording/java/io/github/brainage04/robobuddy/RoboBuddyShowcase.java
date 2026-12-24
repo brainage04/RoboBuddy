@@ -1,7 +1,6 @@
 package io.github.brainage04.robobuddy;
 
 import com.mojang.blaze3d.platform.InputConstants;
-
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCrafting;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestMouse;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
@@ -14,7 +13,11 @@ import io.github.brainage04.robobuddy.registry.ModItems;
 import io.github.brainage04.robobuddy.robot.EnumRobotEmotion;
 import io.github.brainage04.robobuddy.robot.EnumRobotMode;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
-
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
@@ -49,12 +52,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.List;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 /**
  * The showcase film: one player on a dedicated server, in first person, so the companion's face is
@@ -431,8 +428,7 @@ public final class RoboBuddyShowcase {
                                                 .noneMatch(crop -> this.isRipe(player, crop));
                             },
                             WORK_TIMEOUT_TICKS,
-                            "the companion sorts both items, presses the button and harvests the"
-                                + " wheat");
+                            "the companion sorts, presses the button and harvests the wheat");
                     this.lookAtResult("the replanted wheat", Vec3.atCenterOf(this.crops().get(1)));
                 });
         this.scene(
