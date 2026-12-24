@@ -5,6 +5,8 @@ import io.github.brainage04.minecraftmodconventions.GalleryCamp;
 import io.github.brainage04.minecraftmodconventions.GalleryKit;
 import io.github.brainage04.minecraftmodconventions.GalleryView;
 import io.github.brainage04.minecraftmodconventions.NaturalGallery;
+import io.github.brainage04.robobuddy.client.renderer.RobotGlow;
+import io.github.brainage04.robobuddy.client.renderer.RobotRenderState;
 import io.github.brainage04.robobuddy.registry.ModEntities;
 import io.github.brainage04.robobuddy.robot.EnumRobotEmotion;
 import io.github.brainage04.robobuddy.robot.EnumRobotMode;
@@ -14,6 +16,7 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -66,6 +69,7 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
     private static final int FIGHT_TIMEOUT_TICKS = 200;
     private static final int FRESH_HIT_TICKS = 6;
     private static final int FOREVER_TICKS = 1_000_000;
+    private static final float BRIGHT_HEART = 0.9F;
     private static final double GROUP_DISTANCE = 3.4D;
     private static final double GROUP_SPACING = 1.25D;
     private static final double SCENE_SIZE = 48.0D;
@@ -149,14 +153,14 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
                     final ServerLevel level = viewer.level();
                     final Vec3 at = MEADOW.at(3.6D, 1.1D, 0.0D);
                     final Husk husk = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
-                    husk.snapTo(at.x, at.y, at.z, MEADOW.yaw() + 90.0F, 0.0F);
+                    husk.snapTo(at.x, at.y, at.z, MEADOW.yaw() - 90.0F, 0.0F);
                     husk.setYHeadRot(husk.getYRot());
                     husk.setNoAi(true);
                     level.addFreshEntity(husk);
                 });
         this.gallery.onServer(
                 viewer ->
-                        add(viewer, MEADOW.at(3.2D, -1.0D, 0.0D), MEADOW.yaw() - 90.0F)
+                        add(viewer, MEADOW.at(3.2D, -1.0D, 0.0D), MEADOW.yaw() + 90.0F)
                                 .setMode(EnumRobotMode.WORK));
         for (int tick = 0; tick < FIGHT_TIMEOUT_TICKS; tick++) {
             this.gallery.context().waitTick();
@@ -185,7 +189,21 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
         }
         this.arrive(view, scene);
         this.gallery.requireViewer(view);
+        this.gallery.context().waitFor(client -> heartsAreBright(client, view));
         this.gallery.capture(shot);
+    }
+
+    /** The hearts beat, and at the dark end of a beat their colour does not show. */
+    private static boolean heartsAreBright(final Minecraft client, final GalleryView view) {
+        final List<RobotEntity> robots =
+                client.level.getEntitiesOfClass(RobotEntity.class, sceneOf(view));
+        return !robots.isEmpty()
+                && robots.stream()
+                        .map(robot -> client.getEntityRenderDispatcher().extractEntity(robot, 1.0F))
+                        .allMatch(
+                                state ->
+                                        RobotGlow.heartBrightness((RobotRenderState) state)
+                                                > BRIGHT_HEART);
     }
 
     private void arrive(final GalleryView view, final Consumer<ServerPlayer> scene) {
@@ -247,8 +265,11 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
 
     private static <T extends Entity> List<T> near(
             final ServerLevel level, final Class<T> type, final GalleryView view) {
-        return level.getEntitiesOfClass(
-                type, AABB.ofSize(view.position(), SCENE_SIZE, SCENE_SIZE, SCENE_SIZE));
+        return level.getEntitiesOfClass(type, sceneOf(view));
+    }
+
+    private static AABB sceneOf(final GalleryView view) {
+        return AABB.ofSize(view.position(), SCENE_SIZE, SCENE_SIZE, SCENE_SIZE);
     }
 
     private static GalleryKit kit() {
