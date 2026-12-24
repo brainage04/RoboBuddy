@@ -30,6 +30,7 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
         super(context, bake(context, RobotModel.EnumLayer.BODY), SHADOW_RADIUS);
         this.addGlow(context, RobotModel.EnumLayer.FACE, RobotGlow::faceColor);
         this.addGlow(context, RobotModel.EnumLayer.HEART, RobotGlow::heartColor);
+        this.addGlow(context, RobotModel.EnumLayer.HEART_SHINE, RobotGlow::heartShineColor);
         this.addGlow(context, RobotModel.EnumLayer.BULB, RobotGlow::bulbColor);
         this.addLayer(new ItemInHandLayer<>(this));
     }

@@ -46,7 +46,10 @@ public final class RobotGlow {
     private static final float HEART_LOW_OFF = 0.12F;
     private static final float HEART_HURT_ON = 0.4F;
     private static final float HEART_HURT_OFF = 0.06F;
-    private static final float HEART_DYE_TINT = 0.5F;
+    /** A white heart is dimmed to this, or its shine could not be lighter than the heart. */
+    private static final float HEART_MAX_LUMINANCE = 0.85F;
+
+    private static final float HEART_SHINE_WHITENESS = 0.6F;
 
     private static final float BULB_ALERT_ON = 1.0F;
     private static final float BULB_ALERT_OFF = 0.35F;
@@ -127,11 +130,29 @@ public final class RobotGlow {
     }
 
     public static int heartColor(final RobotRenderState state) {
-        final int alpha = (int) (Mth.clamp(heartBrightness(state), 0.0F, 1.0F) * MAX_ALPHA);
+        return ARGB.color(
+                heartAlpha(state), state.dye == null ? RGB_MASK : dyedHeartRgb(state.dye));
+    }
+
+    /** The lighter pixel of a dyed heart. The texture of the undyed heart has its own. */
+    public static int heartShineColor(final RobotRenderState state) {
         if (state.dye == null) {
-            return ARGB.color(alpha, RGB_MASK);
+            return 0;
         }
-        return ARGB.color(alpha, ARGB.srgbLerp(HEART_DYE_TINT, RGB_MASK, dyeRgb(state.dye)));
+        return ARGB.color(
+                heartAlpha(state),
+                ARGB.srgbLerp(HEART_SHINE_WHITENESS, dyedHeartRgb(state.dye), RGB_MASK));
+    }
+
+    private static int heartAlpha(final RobotRenderState state) {
+        return (int) (Mth.clamp(heartBrightness(state), 0.0F, 1.0F) * MAX_ALPHA);
+    }
+
+    private static int dyedHeartRgb(final DyeColor dye) {
+        final int rgb = dyeRgb(dye);
+        final float scale =
+                Math.min(1.0F, HEART_MAX_LUMINANCE * MAX_ALPHA / ARGB.red(ARGB.greyscale(rgb)));
+        return ARGB.scaleRGB(rgb, scale) & RGB_MASK;
     }
 
     private static int dyeRgb(final DyeColor dye) {

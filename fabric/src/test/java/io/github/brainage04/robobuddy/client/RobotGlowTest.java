@@ -15,6 +15,7 @@ class RobotGlowTest {
     private static final int SAMPLE_TICKS = 400;
     private static final int RGB_MASK = 0xFFFFFF;
     private static final int ALARM_RED = 0xFF3C28;
+    private static final int VISIBLE_SHINE = 20;
 
     private static RobotRenderState state(final EnumRobotEmotion emotion, final float health) {
         final RobotRenderState state = new RobotRenderState();
@@ -109,15 +110,29 @@ class RobotGlowTest {
     }
 
     @Test
-    void dyeTintsTheHeartHalfwayAndLeavesUndyedWhite() {
+    void undyedHeartKeepsItsTextureColour() {
         final RobotRenderState plain = state(EnumRobotEmotion.IDLE_BLINK, 1.0F);
         assertEquals(RGB_MASK, RobotGlow.heartColor(plain) & RGB_MASK);
-        final RobotRenderState dyed = state(EnumRobotEmotion.IDLE_BLINK, 1.0F);
-        dyed.dye = DyeColor.BLUE;
-        final int tint = RobotGlow.heartColor(dyed) & RGB_MASK;
-        assertNotEquals(RGB_MASK, tint);
-        assertTrue(ARGB.blue(tint) > ARGB.red(tint), "a blue dye tints the heart blue");
-        assertTrue(ARGB.red(tint) > ARGB.red(DyeColor.BLUE.getTextureDiffuseColor()));
+        assertEquals(0, ARGB.alpha(RobotGlow.heartShineColor(plain)));
+    }
+
+    @Test
+    void heartHasTheColourOfItsDyeAndALighterShine() {
+        for (final DyeColor dye : DyeColor.values()) {
+            final RobotRenderState dyed = state(EnumRobotEmotion.IDLE_BLINK, 1.0F);
+            dyed.dye = dye;
+            final int heart = RobotGlow.heartColor(dyed);
+            final int shine = RobotGlow.heartShineColor(dyed);
+            if (dye != DyeColor.WHITE) {
+                assertEquals(
+                        dye.getTextureDiffuseColor() & RGB_MASK, heart & RGB_MASK, dye.toString());
+            }
+            assertEquals(ARGB.alpha(heart), ARGB.alpha(shine), dye.toString());
+            assertTrue(
+                    ARGB.red(ARGB.greyscale(shine)) - ARGB.red(ARGB.greyscale(heart))
+                            >= VISIBLE_SHINE,
+                    dye + " heart " + ARGB.red(ARGB.greyscale(heart)));
+        }
     }
 
     @Test

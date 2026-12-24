@@ -27,7 +27,7 @@ import org.jetbrains.annotations.NotNull;
  * teal ears and a glowing antenna bulb. All sizes are the v4/v5 sizes in texture pixels, shown at
  * {@link #MODEL_SCALE} in game. The texture layout is shared with {@code tools/generate_assets.py}.
  *
- * <p>One part tree serves four render passes ({@link EnumLayer}), so every pass poses identically:
+ * <p>One part tree serves five render passes ({@link EnumLayer}), so every pass poses identically:
  * the body pass draws the chassis, and the glow passes draw the face screen, the chest heart and
  * the antenna bulb from the emissive texture.
  */
@@ -41,6 +41,7 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         BODY,
         FACE,
         HEART,
+        HEART_SHINE,
         BULB
     }
 
@@ -87,6 +88,9 @@ public final class RobotModel extends EntityModel<RobotRenderState>
     private static final Uv BULB_UV = new Uv(0, 45);
     private static final Uv HEART_UV = new Uv(0, 0);
     private static final Uv HEART_LOW_UV = new Uv(8, 0);
+    private static final Uv DYED_HEART_UV = new Uv(16, 0);
+    private static final Uv DYED_HEART_LOW_UV = new Uv(24, 0);
+    private static final Uv DYED_HEART_SHINE_UV = new Uv(32, 0);
     private static final Map<String, Uv> FACE_CELLS =
             Map.ofEntries(
                     Map.entry("happy", new Uv(0, 8)),
@@ -240,6 +244,9 @@ public final class RobotModel extends EntityModel<RobotRenderState>
     private final ModelPart leftLeg;
     private final ModelPart heart;
     private final ModelPart heartLow;
+    private final ModelPart dyedHeart;
+    private final ModelPart dyedHeartLow;
+    private final ModelPart dyedHeartShine;
     private final Map<String, ModelPart> faces = new LinkedHashMap<>();
     private final ModelPart[] blended;
     private final float[] standingPose;
@@ -258,6 +265,9 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         this.leftArm = this.body.getChild("left_arm");
         this.heart = this.body.getChild("heart");
         this.heartLow = this.body.getChild("heart_low");
+        this.dyedHeart = this.body.getChild("dyed_heart");
+        this.dyedHeartLow = this.body.getChild("dyed_heart_low");
+        this.dyedHeartShine = this.body.getChild("dyed_heart_shine");
         for (final String name : FACE_CELLS.keySet()) {
             this.faces.put(name, this.head.getChild("face_" + name));
         }
@@ -333,6 +343,18 @@ public final class RobotModel extends EntityModel<RobotRenderState>
                 "heart_low",
                 frontQuad(layer == EnumLayer.HEART, HEART_LOW_UV, HEART_QUAD),
                 PartPose.ZERO);
+        torso.addOrReplaceChild(
+                "dyed_heart",
+                frontQuad(layer == EnumLayer.HEART, DYED_HEART_UV, HEART_QUAD),
+                PartPose.ZERO);
+        torso.addOrReplaceChild(
+                "dyed_heart_low",
+                frontQuad(layer == EnumLayer.HEART, DYED_HEART_LOW_UV, HEART_QUAD),
+                PartPose.ZERO);
+        torso.addOrReplaceChild(
+                "dyed_heart_shine",
+                frontQuad(layer == EnumLayer.HEART_SHINE, DYED_HEART_SHINE_UV, HEART_QUAD),
+                PartPose.ZERO);
 
         final PartDefinition head =
                 torso.addOrReplaceChild("head", box(chassis, HEAD_UV, HEAD_BOX, false), HEAD_POSE);
@@ -404,8 +426,12 @@ public final class RobotModel extends EntityModel<RobotRenderState>
         final float sleep = unit(state.sleepWeight);
         this.showFace(state);
         final boolean cracked = state.lowHealth || state.emotion == EnumRobotEmotion.HURT;
-        this.heart.visible = !cracked;
-        this.heartLow.visible = cracked;
+        final boolean dyed = state.dye != null;
+        this.heart.visible = !cracked && !dyed;
+        this.heartLow.visible = cracked && !dyed;
+        this.dyedHeart.visible = !cracked && dyed;
+        this.dyedHeartLow.visible = cracked && dyed;
+        this.dyedHeartShine.visible = !cracked && dyed;
         this.poseStanding(state, t);
         if (sit > BLEND_EPSILON) {
             this.capture(this.standingPose);
