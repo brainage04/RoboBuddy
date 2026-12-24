@@ -92,7 +92,18 @@ public final class RoboBuddyShowcase {
     /** The crafting menu holds the result, the nine grid cells, then the main inventory. */
     private static final int FIRST_INVENTORY_MENU_SLOT = 10;
 
+    private static final int FIRST_HOTBAR_MENU_SLOT = 37;
+
     private static final int FIRST_INVENTORY_SLOT = 9;
+
+    /** Where the player crafts, and the row of ingredients on the way there. */
+    private static final double TABLE_X = 11.0D;
+
+    private static final double TABLE_Z = 9.9D;
+    private static final double FIRST_INGREDIENT_X = 8.6D;
+
+    /** Far enough apart to be picked up one after the other, in the order of the grid. */
+    private static final double INGREDIENT_SPACING = 0.45D;
 
     private static final float LOW_HEALTH = 5.0F;
     private static final int INGOTS = 3;
@@ -282,15 +293,16 @@ public final class RoboBuddyShowcase {
                 "Craft a Robot Core",
                 "Amethyst, redstone, iron, diamond, copper and glowstone",
                 player -> {
-                    this.stock(
-                            player,
+                    player.getInventory().clearContent();
+                    this.place(player, this.at(FIRST_INGREDIENT_X - 1.6D, TABLE_Z), -WEST);
+                    this.layOut(
+                            player.level(),
                             new ItemStack(Items.AMETHYST_SHARD, 2),
                             new ItemStack(Items.REDSTONE_BLOCK),
                             new ItemStack(Items.IRON_BLOCK, 2),
                             new ItemStack(Items.DIAMOND),
                             new ItemStack(Items.COPPER_INGOT, 2),
                             new ItemStack(Items.GLOWSTONE));
-                    this.place(player, this.at(11.0D, 9.9D), -WEST);
                     this.sleeper =
                             this.add(
                                     player,
@@ -301,16 +313,19 @@ public final class RoboBuddyShowcase {
                     player.level()
                             .setBlockAndUpdate(this.chassis, Blocks.IRON_BLOCK.defaultBlockState());
                 },
-                () ->
-                        this.craft(
-                                List.of(
-                                        List.of(1, 3),
-                                        List.of(2),
-                                        List.of(4, 6),
-                                        List.of(5),
-                                        List.of(7, 9),
-                                        List.of(8)),
-                                ModItems.ROBOT_CORE));
+                () -> {
+                    this.walk(this.at(TABLE_X, TABLE_Z));
+                    this.craft(
+                            List.of(
+                                    List.of(1, 3),
+                                    List.of(2),
+                                    List.of(4, 6),
+                                    List.of(5),
+                                    List.of(7, 9),
+                                    List.of(8)),
+                            FIRST_HOTBAR_MENU_SLOT,
+                            ModItems.ROBOT_CORE);
+                });
         this.scene(
                 "assemble",
                 "Build your companion",
@@ -344,7 +359,6 @@ public final class RoboBuddyShowcase {
                 () -> {
                     this.onPlayer(
                             player -> check(this.sleeper.isRobotSleeping(), "It must be asleep"));
-                    this.rest(READ_TICKS);
                     final Vec3 face = this.robotFace(this.sleeper.getId());
                     ClientGameTestPlayerActions.turnTowards(this.context, face, TURN_TICKS);
                     this.context.getInput().holdKey(options -> options.keyUp);
@@ -374,7 +388,7 @@ public final class RoboBuddyShowcase {
                     ClientGameTestPlayerActions.walkAwayFrom(
                             this.context, this.face(this.at(12.0D, 13.5D)), FOLLOW_DISTANCE);
                     this.awaitServer(
-                            player -> this.robot(player).distanceTo(player) < 3.0F,
+                            player -> this.robot(player).distanceTo(player) < 4.0F,
                             ACTION_TIMEOUT_TICKS,
                             "the companion catches up");
                 });
@@ -406,6 +420,7 @@ public final class RoboBuddyShowcase {
                                                     .noneMatch(crop -> this.isRipe(player, crop)),
                             WORK_TIMEOUT_TICKS,
                             "the companion sorts both items and harvests the wheat");
+                    this.lookAtResult("the replanted wheat", Vec3.atCenterOf(this.crops().get(1)));
                 });
         this.scene(
                 "sorted",
@@ -436,10 +451,13 @@ public final class RoboBuddyShowcase {
                     this.husk(player.level(), this.at(9.5D, 7.5D), 15.0F);
                 },
                 () -> {
+                    ClientGameTestPlayerActions.turnTowards(
+                            this.context, this.face(this.at(9.5D, 7.5D)), TURN_TICKS);
                     this.awaitServer(
                             player -> this.husks(player.level()).isEmpty(),
                             FIGHT_TIMEOUT_TICKS,
                             "the companion defeats the husk");
+                    this.lookAtResult("the companion that won", this.robotFace(this.robotId()));
                 });
         this.scene(
                 "heal",
@@ -455,8 +473,10 @@ public final class RoboBuddyShowcase {
                 },
                 () -> {
                     for (int ingot = 0; ingot < INGOTS; ingot++) {
+                        if (ingot > 0) {
+                            this.rest(SCENE_SETTLE_TICKS);
+                        }
                         this.useRobot();
-                        this.rest(SCENE_SETTLE_TICKS);
                     }
                     this.onPlayer(
                             player ->
@@ -503,17 +523,23 @@ public final class RoboBuddyShowcase {
                     this.place(player, this.at(6.5D, 15.0D), NORTH);
                     this.spawn(player, this.at(6.5D, 11.0D), EnumRobotMode.WORK, NORTH)
                             .setHealth(1.0F);
-                    this.husk(player.level(), this.at(6.5D, 9.2D), 20.0F);
+                    this.husk(player.level(), this.at(6.5D, 5.0D), 20.0F);
                 },
                 () -> {
+                    ClientGameTestPlayerActions.turnTowards(
+                            this.context, this.robotFace(this.robotId()), TURN_TICKS);
                     this.awaitServer(
-                            player ->
-                                    !player.level()
-                                            .getEntitiesOfClass(ItemEntity.class, this.yard)
-                                            .isEmpty(),
+                            player -> !this.cores(player).isEmpty(),
                             FIGHT_TIMEOUT_TICKS,
                             "the companion drops its core");
                     this.onPlayer(player -> this.husks(player.level()).forEach(Entity::discard));
+                    this.lookAtResult(
+                            "the core on the ground",
+                            this.server.computeOnServer(
+                                    minecraftServer ->
+                                            this.cores(player(minecraftServer))
+                                                    .getFirst()
+                                                    .position()));
                 });
         this.scene(
                 "repair",
@@ -533,7 +559,11 @@ public final class RoboBuddyShowcase {
                                             .unaffected()
                                             .defaultBlockState());
                 },
-                () -> this.craft(List.of(List.of(1), List.of(2, 3)), ModItems.ROBOT_CORE));
+                () ->
+                        this.craft(
+                                List.of(List.of(1), List.of(2, 3)),
+                                FIRST_INVENTORY_MENU_SLOT,
+                                ModItems.ROBOT_CORE));
         this.scene(
                 "rebuild",
                 "Back again",
@@ -634,12 +664,13 @@ public final class RoboBuddyShowcase {
     }
 
     /** Opens the crafting table, fills the grid with the mouse and takes {@code result}. */
-    private void craft(final List<List<Integer>> cells, final Item result) {
+    private void craft(
+            final List<List<Integer>> cells, final int firstMenuSlot, final Item result) {
         ClientGameTestPlayerActions.turnTowards(
                 this.context, Vec3.atCenterOf(this.table).add(0.0D, 0.4D, 0.0D), TURN_TICKS);
         ClientGameTestPlayerActions.useOnBlock(this.context, this.table);
         this.context.waitForScreen(CraftingScreen.class);
-        ClientGameTestCrafting.fillGrid(this.context, cells, FIRST_INVENTORY_MENU_SLOT);
+        ClientGameTestCrafting.fillGrid(this.context, cells, firstMenuSlot);
         this.context.waitFor(
                 client ->
                         ((CraftingScreen) client.gui.screen())
@@ -715,6 +746,16 @@ public final class RoboBuddyShowcase {
         ClientGameTestRecorder.showStep(this.context, id, title, subtitle);
         play.run();
         ClientGameTestStages.endStage(this.context, id);
+    }
+
+    private List<ItemEntity> cores(final ServerPlayer player) {
+        return player.level().getEntitiesOfClass(ItemEntity.class, this.yard);
+    }
+
+    private void lookAtResult(final String shown, final Vec3 target) {
+        ClientGameTestStages.allowClosingTurn(
+                this.context, shown, "The companion acts on its own, so nothing else ends the scene");
+        ClientGameTestPlayerActions.turnTowards(this.context, target, TURN_TICKS);
     }
 
     private void rest(final int ticks) {
@@ -798,6 +839,16 @@ public final class RoboBuddyShowcase {
     }
 
     /** Fills the main inventory from its first slot, and leaves the hotbar empty. */
+    private void layOut(final ServerLevel level, final ItemStack... stacks) {
+        for (int index = 0; index < stacks.length; index++) {
+            final Vec3 spot = this.at(FIRST_INGREDIENT_X + index * INGREDIENT_SPACING, TABLE_Z);
+            final ItemEntity item =
+                    new ItemEntity(level, spot.x, spot.y, spot.z, stacks[index], 0.0D, 0.0D, 0.0D);
+            item.setNoPickUpDelay();
+            level.addFreshEntity(item);
+        }
+    }
+
     private void stock(final ServerPlayer player, final ItemStack... stacks) {
         player.getInventory().clearContent();
         for (int slot = 0; slot < stacks.length; slot++) {
