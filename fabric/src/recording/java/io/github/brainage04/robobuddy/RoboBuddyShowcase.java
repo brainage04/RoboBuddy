@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
@@ -278,6 +279,22 @@ public final class RoboBuddyShowcase {
                 "Mixed items wait in the copper chest, and the ripe wheat waits for you",
                 player -> this.place(player, this.at(6.0D, 10.0D), NORTH),
                 () -> {
+                    this.onPlayer(
+                            player -> {
+                                check(
+                                        this.robots(player.level()).isEmpty(),
+                                        "The yard must have no companion yet");
+                                check(
+                                        this.count(player, this.input, Items.OAK_PLANKS)
+                                                        == SORTED_ITEMS
+                                                && this.count(player, this.input, Items.COBBLESTONE)
+                                                        == SORTED_ITEMS,
+                                        "Mixed items must wait in the copper chest");
+                                check(
+                                        this.crops().stream()
+                                                .allMatch(crop -> this.isRipe(player, crop)),
+                                        "The wheat must be ripe");
+                            });
                     this.walk(this.at(4.8D, 6.0D));
                     ClientGameTestPlayerActions.turnTowards(
                             this.context, Vec3.atCenterOf(this.input), TURN_TICKS);
@@ -438,6 +455,17 @@ public final class RoboBuddyShowcase {
                     this.place(player, this.at(7.5D, 6.0D), NORTH);
                 },
                 () -> {
+                    this.onPlayer(
+                            player ->
+                                    check(
+                                            this.count(player, this.planksChest, Items.OAK_PLANKS)
+                                                            == SORTED_ITEMS + 1
+                                                    && this.count(
+                                                                    player,
+                                                                    this.stoneChest,
+                                                                    Items.COBBLESTONE)
+                                                            == SORTED_ITEMS + 1,
+                                            "Each chest must hold all items of its kind"));
                     ClientGameTestPlayerActions.turnTowards(
                             this.context, Vec3.atCenterOf(this.planksChest), TURN_TICKS);
                     ClientGameTestPlayerActions.useOnBlock(this.context, this.planksChest);
@@ -650,6 +678,19 @@ public final class RoboBuddyShowcase {
                     }
                 },
                 () -> {
+                    final Set<EnumRobotEmotion> shown =
+                            this.context.computeOnClient(
+                                    client ->
+                                            client
+                                                    .level
+                                                    .getEntitiesOfClass(
+                                                            RobotEntity.class, this.yard)
+                                                    .stream()
+                                                    .map(RobotEntity::getEmotion)
+                                                    .collect(Collectors.toSet()));
+                    check(
+                            shown.equals(Set.of(EnumRobotEmotion.values())),
+                            "Every mood must have a companion, not only " + shown);
                     this.context.getInput().holdKey(options -> options.keyRight);
                     this.context.waitFor(
                             client -> client.player.getX() > LAST_FACE_X, ACTION_TIMEOUT_TICKS);
