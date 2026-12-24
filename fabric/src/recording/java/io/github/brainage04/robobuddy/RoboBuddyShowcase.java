@@ -1,6 +1,7 @@
 package io.github.brainage04.robobuddy;
 
 import com.mojang.blaze3d.platform.InputConstants;
+
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCrafting;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestMouse;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
@@ -13,10 +14,7 @@ import io.github.brainage04.robobuddy.registry.ModItems;
 import io.github.brainage04.robobuddy.robot.EnumRobotEmotion;
 import io.github.brainage04.robobuddy.robot.EnumRobotMode;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
+
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
@@ -42,6 +40,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -50,6 +49,12 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * The showcase film: one player on a dedicated server, in first person, so the companion's face is
@@ -70,7 +75,6 @@ public final class RoboBuddyShowcase {
     private static final int RENDER_IDLE_TICKS = 5;
     private static final double HORIZON = 100.0D;
 
-    /** A moved entity slides into place over three client ticks. */
     private static final int SCENE_SETTLE_TICKS = 8;
 
     private static final int SCENE_START_TICKS = 6;
@@ -220,7 +224,9 @@ public final class RoboBuddyShowcase {
         for (final BlockPos crop : this.crops()) {
             level.setBlockAndUpdate(
                     crop.below(),
-                    Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7));
+                    Blocks.FARMLAND
+                            .defaultBlockState()
+                            .setValue(BlockStateProperties.MOISTURE, FarmlandBlock.MAX_MOISTURE));
             level.setBlockAndUpdate(crop, wheat.getStateForAge(wheat.getMaxAge()));
         }
     }
@@ -407,19 +413,26 @@ public final class RoboBuddyShowcase {
                 () -> {
                     this.useRobot();
                     this.assertMode(EnumRobotMode.WORK);
+                    // The button springs back, so a press is remembered.
+                    final AtomicBoolean pressed = new AtomicBoolean();
                     this.awaitServer(
-                            player ->
-                                    this.count(player, this.planksChest, Items.OAK_PLANKS)
-                                                    > SORTED_ITEMS
-                                            && this.count(
-                                                            player,
-                                                            this.stoneChest,
-                                                            Items.COBBLESTONE)
-                                                    > SORTED_ITEMS
-                                            && this.crops().stream()
-                                                    .noneMatch(crop -> this.isRipe(player, crop)),
+                            player -> {
+                                if (player.level()
+                                        .getBlockState(this.button)
+                                        .getValue(ButtonBlock.POWERED)) {
+                                    pressed.set(true);
+                                }
+                                return pressed.get()
+                                        && this.count(player, this.planksChest, Items.OAK_PLANKS)
+                                                > SORTED_ITEMS
+                                        && this.count(player, this.stoneChest, Items.COBBLESTONE)
+                                                > SORTED_ITEMS
+                                        && this.crops().stream()
+                                                .noneMatch(crop -> this.isRipe(player, crop));
+                            },
                             WORK_TIMEOUT_TICKS,
-                            "the companion sorts both items and harvests the wheat");
+                            "the companion sorts both items, presses the button and harvests the"
+                                + " wheat");
                     this.lookAtResult("the replanted wheat", Vec3.atCenterOf(this.crops().get(1)));
                 });
         this.scene(
@@ -634,7 +647,26 @@ public final class RoboBuddyShowcase {
                 "advancements",
                 "Advancements",
                 "Each thing you do with it for the first time counts",
-                player -> {},
+                player ->
+                        check(
+                                player
+                                        .level()
+                                        .getServer()
+                                        .getAdvancements()
+                                        .getAllAdvancements()
+                                        .stream()
+                                        .filter(
+                                                found ->
+                                                        found.id()
+                                                                .getNamespace()
+                                                                .equals("robobuddy"))
+                                        .filter(found -> found.value().display().isPresent())
+                                        .allMatch(
+                                                found ->
+                                                        player.getAdvancements()
+                                                                .getOrStartProgress(found)
+                                                                .isDone()),
+                                "Every advancement of the mod must be earned in the film"),
                 () -> {
                     this.context.getInput().pressKey(options -> options.keyAdvancements);
                     this.context.waitForScreen(AdvancementsScreen.class);
@@ -699,8 +731,7 @@ public final class RoboBuddyShowcase {
 
     private void useRobot() {
         final int id = this.robotId();
-        ClientGameTestPlayerActions.turnTowards(
-                this.context, this.robotFace(this.robotId()), TURN_TICKS / 2);
+        ClientGameTestPlayerActions.turnTowards(this.context, this.robotFace(id), TURN_TICKS / 2);
         ClientGameTestPlayerActions.requireLookingAtEntity(this.context, id);
         ClientGameTestPlayerActions.click(this.context, options -> options.keyUse);
         this.context.waitTicks(2);
@@ -749,12 +780,18 @@ public final class RoboBuddyShowcase {
     }
 
     private List<ItemEntity> cores(final ServerPlayer player) {
-        return player.level().getEntitiesOfClass(ItemEntity.class, this.yard);
+        return player.level()
+                .getEntitiesOfClass(
+                        ItemEntity.class,
+                        this.yard,
+                        item -> item.getItem().is(ModItems.DAMAGED_ROBOT_CORE));
     }
 
     private void lookAtResult(final String shown, final Vec3 target) {
         ClientGameTestStages.allowClosingTurn(
-                this.context, shown, "The companion acts on its own, so nothing else ends the scene");
+                this.context,
+                shown,
+                "The companion acts on its own, so nothing else ends the scene");
         ClientGameTestPlayerActions.turnTowards(this.context, target, TURN_TICKS);
     }
 
@@ -838,7 +875,6 @@ public final class RoboBuddyShowcase {
         player.getInventory().setItem(0, stack);
     }
 
-    /** Fills the main inventory from its first slot, and leaves the hotbar empty. */
     private void layOut(final ServerLevel level, final ItemStack... stacks) {
         for (int index = 0; index < stacks.length; index++) {
             final Vec3 spot = this.at(FIRST_INGREDIENT_X + index * INGREDIENT_SPACING, TABLE_Z);
@@ -849,6 +885,7 @@ public final class RoboBuddyShowcase {
         }
     }
 
+    /** Fills the main inventory from its first slot, and leaves the hotbar empty. */
     private void stock(final ServerPlayer player, final ItemStack... stacks) {
         player.getInventory().clearContent();
         for (int slot = 0; slot < stacks.length; slot++) {
