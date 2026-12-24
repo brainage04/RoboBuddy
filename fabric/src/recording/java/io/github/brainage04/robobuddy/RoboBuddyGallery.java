@@ -1,7 +1,5 @@
 package io.github.brainage04.robobuddy;
 
-import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
-import io.github.brainage04.minecraftmodconventions.GalleryCamp;
 import io.github.brainage04.minecraftmodconventions.GalleryKit;
 import io.github.brainage04.minecraftmodconventions.GalleryView;
 import io.github.brainage04.minecraftmodconventions.NaturalGallery;
@@ -15,7 +13,6 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,7 +22,6 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -65,7 +61,6 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
                     DyeColor.LIGHT_BLUE,
                     DyeColor.PINK);
 
-    private static final int ITEM_NAME_TICKS = 45;
     private static final int FIGHT_TIMEOUT_TICKS = 200;
     private static final int FRESH_HIT_TICKS = 6;
     private static final int FOREVER_TICKS = 1_000_000;
@@ -147,8 +142,9 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
         if (!this.gallery.wants(shot)) {
             return;
         }
-        this.arrive(
+        this.gallery.arrive(
                 MEADOW,
+                kit(),
                 viewer -> {
                     final ServerLevel level = viewer.level();
                     final Vec3 at = MEADOW.at(3.6D, 1.1D, 0.0D);
@@ -187,7 +183,7 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
         if (!this.gallery.wants(shot)) {
             return;
         }
-        this.arrive(view, scene);
+        this.gallery.arrive(view, kit(), scene);
         this.gallery.requireViewer(view);
         this.gallery.context().waitFor(client -> heartsAreBright(client, view));
         this.gallery.capture(shot);
@@ -204,33 +200,6 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
                                 state ->
                                         RobotGlow.heartBrightness((RobotRenderState) state)
                                                 > BRIGHT_HEART);
-    }
-
-    private void arrive(final GalleryView view, final Consumer<ServerPlayer> scene) {
-        this.gallery.onServer(
-                viewer -> {
-                    kit().equip(viewer);
-                    view.place(viewer);
-                });
-        this.gallery.look(view, CameraType.FIRST_PERSON);
-        this.gallery.settle();
-        // An entity made before the viewer is there is saved with its chunk and comes back as
-        // another entity.
-        this.gallery.onServer(
-                viewer -> {
-                    // An animal that walks by pushes the viewer.
-                    near(viewer.level(), Mob.class, view).forEach(Entity::discard);
-                    view.place(viewer);
-                    final BlockPos feet = BlockPos.containing(view.position());
-                    GalleryCamp.levelGround(
-                            viewer.level(),
-                            feet.relative(Direction.fromYRot(view.yaw()), 3),
-                            viewer.level().getBlockState(feet.below()));
-                    scene.accept(viewer);
-                });
-        this.gallery.settle();
-        this.gallery.context().waitTicks(ITEM_NAME_TICKS);
-        ClientGameTestCommands.clearChat(this.gallery.context());
     }
 
     /** A companion that stands still and faces the viewer. */
