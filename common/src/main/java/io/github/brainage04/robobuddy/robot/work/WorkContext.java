@@ -61,9 +61,7 @@ public final class WorkContext {
     public boolean moveNear(final @NotNull BlockPos pos) {
         final Vec3 center = Vec3.atCenterOf(pos);
         return !this.canFindPath()
-                || this.robot
-                        .getNavigation()
-                        .moveTo(center.x, center.y, center.z, 1, WORK_SPEED);
+                || this.robot.getNavigation().moveTo(center.x, center.y, center.z, 1, WORK_SPEED);
     }
 
     public boolean moveTo(final @NotNull Entity entity) {
