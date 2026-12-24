@@ -20,11 +20,13 @@ public enum EnumRobotEmotion {
 
     private static final EnumRobotEmotion[] VALUES = values();
 
+    private final String texturePart = this.name().toLowerCase(Locale.ROOT);
+
     public static @NotNull EnumRobotEmotion byId(final int id) {
         return VALUES[Math.floorMod(id, VALUES.length)];
     }
 
     public @NotNull String texturePart() {
-        return this.name().toLowerCase(Locale.ROOT);
+        return this.texturePart;
     }
 }

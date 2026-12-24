@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.AnimationState;
 import org.jetbrains.annotations.NotNull;
 
 public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderState, RobotModel> {
@@ -23,6 +24,7 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
     private static final Identifier GLOW_TEXTURE = RoboBuddy.id("textures/entity/robot_glow.png");
     private static final float SHADOW_RADIUS = 0.35F;
     private static final float MILLIS_PER_SECOND = 1000.0F;
+    private static final EnumRobotAction[] ACTIONS = EnumRobotAction.values();
 
     public RobotRenderer(final @NotNull EntityRendererProvider.Context context) {
         super(context, bake(context, RobotModel.EnumLayer.BODY), SHADOW_RADIUS);
@@ -98,11 +100,11 @@ public final class RobotRenderer extends MobRenderer<RobotEntity, RobotRenderSta
                         state.carrying,
                         state.hurt);
         state.applyBlend(entity.poseBlend());
-        for (final EnumRobotAction action : EnumRobotAction.values()) {
+        for (final EnumRobotAction action : ACTIONS) {
+            final AnimationState animation = entity.animation(action);
             state.actionSeconds[action.ordinal()] =
-                    entity.animation(action).isStarted()
-                            ? entity.animation(action).getTimeInMillis(state.ageInTicks)
-                                    / MILLIS_PER_SECOND
+                    animation.isStarted()
+                            ? animation.getTimeInMillis(state.ageInTicks) / MILLIS_PER_SECOND
                             : RobotRenderState.NOT_RUNNING;
         }
     }
