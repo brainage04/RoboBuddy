@@ -75,7 +75,6 @@ public final class RoboBuddyShowcase {
     private static final int SCENE_START_TICKS = 6;
     private static final int READ_TICKS = 25;
     private static final int TURN_TICKS = 12;
-    private static final int HALF_TURN_TICKS = 30;
     private static final int ACTION_TIMEOUT_TICKS = 100;
     private static final int WORK_TIMEOUT_TICKS = 900;
     private static final int FIGHT_TIMEOUT_TICKS = 400;
@@ -101,6 +100,9 @@ public final class RoboBuddyShowcase {
     private static final double FACE_SPACING = 1.3D;
     private static final double EYE_HEIGHT = 1.62D;
     private static final double WALK_STOP_DISTANCE = 0.4D;
+    private static final double NEAR_SLEEPER = 2.2D;
+    private static final double FOLLOW_DISTANCE = 10.0D;
+    private static final double LAST_FACE_X = 11.4D;
 
     /** The second tab of the advancement screen, in GUI pixels at the film's size. */
     private static final Vec2 ROBOBUDDY_TAB = new Vec2(240.0F, 99.0F);
@@ -321,7 +323,6 @@ public final class RoboBuddyShowcase {
                 () -> {
                     this.useRobot();
                     this.assertMode(EnumRobotMode.STAY);
-                    this.rest(READ_TICKS);
                 });
         this.scene(
                 "sleep",
@@ -332,14 +333,17 @@ public final class RoboBuddyShowcase {
                     this.onPlayer(
                             player -> check(this.sleeper.isRobotSleeping(), "It must be asleep"));
                     this.rest(READ_TICKS);
-                    this.walk(SLEEPER.add(0.0D, this.floor, -2.0D));
-                    ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.robotFace(this.sleeper.getId()), TURN_TICKS);
+                    final Vec3 face = this.robotFace(this.sleeper.getId());
+                    ClientGameTestPlayerActions.turnTowards(this.context, face, TURN_TICKS);
+                    this.context.getInput().holdKey(options -> options.keyUp);
+                    this.context.waitFor(
+                            client -> client.player.position().distanceTo(face) < NEAR_SLEEPER,
+                            ACTION_TIMEOUT_TICKS);
+                    this.context.getInput().releaseKey(options -> options.keyUp);
                     this.awaitServer(
                             player -> !this.sleeper.isRobotSleeping(),
                             ACTION_TIMEOUT_TICKS,
                             "the companion wakes");
-                    this.rest(READ_TICKS);
                 });
         this.scene(
                 "follow",
@@ -347,24 +351,20 @@ public final class RoboBuddyShowcase {
                 "It walks after you",
                 player -> {
                     this.hold(player, ItemStack.EMPTY);
-                    this.place(player, this.at(10.5D, 13.5D), WEST);
+                    this.place(player, this.at(10.0D, 13.5D), -WEST);
                     this.sleeper.discard();
-                    // It waits until the player has walked off, so it sets out in view.
+                    // It waits for the scene to start.
                     this.spawn(player, this.at(12.0D, 13.5D), EnumRobotMode.FOLLOW, WEST)
                             .setNoAi(true);
                 },
                 () -> {
-                    this.walk(this.at(1.0D, 13.5D));
-                    ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.face(this.at(12.0D, 13.5D)), HALF_TURN_TICKS);
                     this.onPlayer(player -> this.robot(player).setNoAi(false));
+                    ClientGameTestPlayerActions.walkAwayFrom(
+                            this.context, this.face(this.at(12.0D, 13.5D)), FOLLOW_DISTANCE);
                     this.awaitServer(
                             player -> this.robot(player).distanceTo(player) < 3.0F,
                             ACTION_TIMEOUT_TICKS,
                             "the companion catches up");
-                    ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.robotFace(this.robotId()), TURN_TICKS);
-                    this.rest(READ_TICKS);
                 });
     }
 
@@ -381,8 +381,6 @@ public final class RoboBuddyShowcase {
                 () -> {
                     this.useRobot();
                     this.assertMode(EnumRobotMode.WORK);
-                    ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.at(6.5D, 3.5D), TURN_TICKS);
                     this.awaitServer(
                             player ->
                                     this.count(player, this.planksChest, Items.OAK_PLANKS)
@@ -396,7 +394,6 @@ public final class RoboBuddyShowcase {
                                                     .noneMatch(crop -> this.isRipe(player, crop)),
                             WORK_TIMEOUT_TICKS,
                             "the companion sorts both items and harvests the wheat");
-                    this.rest(READ_TICKS);
                 });
         this.scene(
                 "sorted",
@@ -431,7 +428,6 @@ public final class RoboBuddyShowcase {
                             player -> this.husks(player.level()).isEmpty(),
                             FIGHT_TIMEOUT_TICKS,
                             "the companion defeats the husk");
-                    this.rest(READ_TICKS);
                 });
         this.scene(
                 "heal",
@@ -446,7 +442,6 @@ public final class RoboBuddyShowcase {
                     robot.setHealth(LOW_HEALTH);
                 },
                 () -> {
-                    this.rest(READ_TICKS);
                     for (int ingot = 0; ingot < INGOTS; ingot++) {
                         this.useRobot();
                         this.rest(SCENE_SETTLE_TICKS);
@@ -457,7 +452,6 @@ public final class RoboBuddyShowcase {
                                             !this.robot(player).isLowHealth()
                                                     && player.getMainHandItem().isEmpty(),
                                             "The ingots must heal the companion"));
-                    this.rest(READ_TICKS);
                 });
     }
 
@@ -484,7 +478,6 @@ public final class RoboBuddyShowcase {
                                     check(
                                             this.robot(player).getDye() == DyeColor.LIME,
                                             "The second dye must replace the first"));
-                    this.rest(READ_TICKS);
                 });
     }
 
@@ -509,7 +502,6 @@ public final class RoboBuddyShowcase {
                             FIGHT_TIMEOUT_TICKS,
                             "the companion drops its core");
                     this.onPlayer(player -> this.husks(player.level()).forEach(Entity::discard));
-                    this.rest(READ_TICKS);
                 });
         this.scene(
                 "repair",
@@ -569,7 +561,6 @@ public final class RoboBuddyShowcase {
                                     check(
                                             this.robot(player).isOwnedBy(player),
                                             "The click must claim the companion"));
-                    this.rest(READ_TICKS);
                 });
         this.scene(
                 "faces",
@@ -577,7 +568,7 @@ public final class RoboBuddyShowcase {
                 "Its face shows how it feels",
                 player -> {
                     this.hold(player, ItemStack.EMPTY);
-                    this.place(player, this.at(6.5D, 15.5D), NORTH);
+                    this.place(player, this.at(1.3D, 13.0D), NORTH);
                     this.robots(player.level()).forEach(Entity::discard);
                     final BlockState air = Blocks.AIR.defaultBlockState();
                     player.level().setBlockAndUpdate(this.dispenser.above(), air);
@@ -591,7 +582,12 @@ public final class RoboBuddyShowcase {
                         robot.express(faces[face], FOREVER_TICKS);
                     }
                 },
-                () -> this.rest(READ_TICKS * 3));
+                () -> {
+                    this.context.getInput().holdKey(options -> options.keyRight);
+                    this.context.waitFor(
+                            client -> client.player.getX() > LAST_FACE_X, ACTION_TIMEOUT_TICKS);
+                    this.context.getInput().releaseKey(options -> options.keyRight);
+                });
         this.scene(
                 "advancements",
                 "Seven advancements",
@@ -656,7 +652,6 @@ public final class RoboBuddyShowcase {
                 player -> !this.robots(player.level()).isEmpty(),
                 ACTION_TIMEOUT_TICKS,
                 "the core and the block become a companion");
-        this.rest(READ_TICKS * 2);
     }
 
     private void useRobot() {
@@ -706,7 +701,6 @@ public final class RoboBuddyShowcase {
         final String id = "robobuddy." + name;
         ClientGameTestStages.markStage(id);
         ClientGameTestRecorder.showStep(this.context, id, title, subtitle);
-        this.rest(SCENE_START_TICKS);
         play.run();
         ClientGameTestStages.endStage(this.context, id);
     }
