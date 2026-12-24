@@ -22,6 +22,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -82,7 +83,7 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
         this.picture(
                 "01-companion",
                 PLAINS,
-                viewer -> this.pose(viewer, PLAINS, 2.6D, 0.3D, EnumRobotEmotion.HAPPY));
+                viewer -> this.pose(viewer, PLAINS, 1.9D, 0.3D, EnumRobotEmotion.HAPPY));
         this.picture("02-sorts-chests", TAIGA, this::sorting);
         this.guard();
         this.picture(
@@ -199,6 +200,9 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
         // another entity.
         this.gallery.onServer(
                 viewer -> {
+                    // An animal that walks by pushes the viewer.
+                    near(viewer.level(), Mob.class, view).forEach(Entity::discard);
+                    view.place(viewer);
                     final BlockPos feet = BlockPos.containing(view.position());
                     GalleryCamp.levelGround(
                             viewer.level(),
