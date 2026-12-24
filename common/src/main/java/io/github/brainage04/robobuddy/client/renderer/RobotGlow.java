@@ -49,6 +49,9 @@ public final class RobotGlow {
     /** A white heart is dimmed to this, or its shine could not be lighter than the heart. */
     private static final float HEART_MAX_LUMINANCE = 0.85F;
 
+    /** A black heart is lit up to this, or it could not be seen on the dark chest. */
+    private static final float HEART_MIN_LUMINANCE = 0.2F;
+
     private static final float HEART_SHINE_WHITENESS = 0.6F;
 
     private static final float BULB_ALERT_ON = 1.0F;
@@ -150,9 +153,9 @@ public final class RobotGlow {
 
     private static int dyedHeartRgb(final DyeColor dye) {
         final int rgb = dyeRgb(dye);
-        final float scale =
-                Math.min(1.0F, HEART_MAX_LUMINANCE * MAX_ALPHA / ARGB.red(ARGB.greyscale(rgb)));
-        return ARGB.scaleRGB(rgb, scale) & RGB_MASK;
+        final float luminance = (float) ARGB.red(ARGB.greyscale(rgb)) / MAX_ALPHA;
+        final float shown = Mth.clamp(luminance, HEART_MIN_LUMINANCE, HEART_MAX_LUMINANCE);
+        return ARGB.scaleRGB(rgb, shown / luminance) & RGB_MASK;
     }
 
     private static int dyeRgb(final DyeColor dye) {

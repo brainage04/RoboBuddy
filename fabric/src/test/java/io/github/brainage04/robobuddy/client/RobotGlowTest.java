@@ -123,7 +123,7 @@ class RobotGlowTest {
             dyed.dye = dye;
             final int heart = RobotGlow.heartColor(dyed);
             final int shine = RobotGlow.heartShineColor(dyed);
-            if (dye != DyeColor.WHITE) {
+            if (dye != DyeColor.WHITE && dye != DyeColor.BLACK) {
                 assertEquals(
                         dye.getTextureDiffuseColor() & RGB_MASK, heart & RGB_MASK, dye.toString());
             }
@@ -133,6 +133,21 @@ class RobotGlowTest {
                             >= VISIBLE_SHINE,
                     dye + " heart " + ARGB.red(ARGB.greyscale(heart)));
         }
+    }
+
+    @Test
+    void blackHeartIsLighterThanItsDyeButDarkerThanGray() {
+        final int black = heartLuminance(DyeColor.BLACK);
+        assertTrue(
+                black > ARGB.red(ARGB.greyscale(DyeColor.BLACK.getTextureDiffuseColor())),
+                "black " + black);
+        assertTrue(heartLuminance(DyeColor.GRAY) - black >= VISIBLE_SHINE, "black " + black);
+    }
+
+    private static int heartLuminance(final DyeColor dye) {
+        final RobotRenderState dyed = state(EnumRobotEmotion.IDLE_BLINK, 1.0F);
+        dyed.dye = dye;
+        return ARGB.red(ARGB.greyscale(RobotGlow.heartColor(dyed)));
     }
 
     @Test
