@@ -111,7 +111,6 @@ public final class RoboBuddyShowcase {
     private static final int SORTED_ITEMS = 16;
     private static final double ROBOT_FACE_HEIGHT = 0.9D;
     private static final double FACE_SPACING = 1.3D;
-    private static final double EYE_HEIGHT = 1.62D;
     private static final double WALK_STOP_DISTANCE = 0.4D;
     private static final double NEAR_SLEEPER = 2.2D;
     private static final double FOLLOW_DISTANCE = 10.0D;
@@ -511,6 +510,11 @@ public final class RoboBuddyShowcase {
                 () -> {
                     this.useRobot();
                     this.rest(READ_TICKS);
+                    this.onPlayer(
+                            player ->
+                                    check(
+                                            this.robot(player).getDye() == DyeColor.RED,
+                                            "The first dye must colour the companion"));
                     this.context.getInput().pressKey(options -> options.keyHotbarSlots[1]);
                     this.rest(SCENE_START_TICKS);
                     this.useRobot();
@@ -533,8 +537,16 @@ public final class RoboBuddyShowcase {
                     this.spawn(player, this.at(6.5D, 11.0D), EnumRobotMode.WORK, NORTH)
                             .setHealth(1.0F);
                     this.husk(player.level(), this.at(6.5D, 5.0D), 20.0F);
+                    // They wait for the scene to start.
+                    this.robot(player).setNoAi(true);
+                    this.husks(player.level()).forEach(husk -> husk.setNoAi(true));
                 },
                 () -> {
+                    this.onPlayer(
+                            player -> {
+                                this.robot(player).setNoAi(false);
+                                this.husks(player.level()).forEach(husk -> husk.setNoAi(false));
+                            });
                     ClientGameTestPlayerActions.turnTowards(
                             this.context, this.robotFace(this.robotId()), TURN_TICKS);
                     this.awaitServer(
@@ -605,13 +617,17 @@ public final class RoboBuddyShowcase {
                             player -> !this.robots(player.level()).isEmpty(),
                             ACTION_TIMEOUT_TICKS,
                             "the dispenser builds a companion");
+                    // One without an owner strolls off whenever it likes.
+                    this.onPlayer(player -> this.robot(player).setNoAi(true));
                     this.rest(READ_TICKS);
                     this.useRobot();
                     this.onPlayer(
-                            player ->
-                                    check(
-                                            this.robot(player).isOwnedBy(player),
-                                            "The click must claim the companion"));
+                            player -> {
+                                check(
+                                        this.robot(player).isOwnedBy(player),
+                                        "The click must claim the companion");
+                                this.robot(player).setNoAi(false);
+                            });
                 });
         this.scene(
                 "faces",
@@ -655,7 +671,7 @@ public final class RoboBuddyShowcase {
                                                 found ->
                                                         found.id()
                                                                 .getNamespace()
-                                                                .equals("robobuddy"))
+                                                                .equals(RoboBuddy.MOD_ID))
                                         .filter(found -> found.value().display().isPresent())
                                         .allMatch(
                                                 found ->
@@ -744,8 +760,10 @@ public final class RoboBuddyShowcase {
 
     /** Turns to {@code spot} like a person, then walks there. */
     private void walk(final Vec3 spot) {
+        final double eyeHeight =
+                this.context.computeOnClient(client -> (double) client.player.getEyeHeight());
         ClientGameTestPlayerActions.turnTowards(
-                this.context, spot.add(0.0D, EYE_HEIGHT, 0.0D), TURN_TICKS);
+                this.context, spot.add(0.0D, eyeHeight, 0.0D), TURN_TICKS);
         ClientGameTestPlayerActions.walkTo(this.context, spot, WALK_STOP_DISTANCE);
     }
 
