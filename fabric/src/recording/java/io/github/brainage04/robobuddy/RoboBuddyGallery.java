@@ -37,8 +37,7 @@ import net.minecraft.world.phys.Vec3;
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class RoboBuddyGallery implements FabricClientGameTest {
     // The places are picked for the clearing-frozen-peak-ring world in gallery-worlds.json.
-    private static final GalleryView PLAINS =
-            new GalleryView(104.5D, 93.0D, 0.5D, -16.0F, 12.0F);
+    private static final GalleryView PLAINS = new GalleryView(104.5D, 93.0D, 0.5D, -16.0F, 12.0F);
     private static final GalleryView TAIGA = new GalleryView(512.5D, 71.0D, 920.5D, 74.0F, 14.0F);
     private static final GalleryView BADLANDS =
             new GalleryView(-6895.5D, 87.0D, 3000.5D, -16.0F, 10.0F);
@@ -56,7 +55,11 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
                     EnumRobotEmotion.WORRIED_LOW_HP);
     private static final List<DyeColor> DYES =
             List.of(
-                    DyeColor.RED, DyeColor.ORANGE, DyeColor.LIME, DyeColor.LIGHT_BLUE, DyeColor.PINK);
+                    DyeColor.RED,
+                    DyeColor.ORANGE,
+                    DyeColor.LIME,
+                    DyeColor.LIGHT_BLUE,
+                    DyeColor.PINK);
 
     private static final int ITEM_NAME_TICKS = 45;
     private static final int FIGHT_TIMEOUT_TICKS = 200;
@@ -216,8 +219,7 @@ public final class RoboBuddyGallery implements FabricClientGameTest {
             final double toTheRight,
             final EnumRobotEmotion emotion) {
         final Vec3 at = view.at(ahead, toTheRight, 0.0D);
-        final RobotEntity robot =
-                add(viewer, at, GalleryView.yawTowards(at, view.position()));
+        final RobotEntity robot = add(viewer, at, GalleryView.yawTowards(at, view.position()));
         robot.setNoAi(true);
         robot.express(emotion, FOREVER_TICKS);
         return robot;

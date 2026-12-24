@@ -46,6 +46,7 @@ public final class RobotGlow {
     private static final float HEART_LOW_OFF = 0.12F;
     private static final float HEART_HURT_ON = 0.4F;
     private static final float HEART_HURT_OFF = 0.06F;
+
     /** A white heart is dimmed to this, or its shine could not be lighter than the heart. */
     private static final float HEART_MAX_LUMINANCE = 0.85F;
 

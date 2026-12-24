@@ -68,6 +68,7 @@ public final class RoboBuddyShowcase {
     private static final int VIGNETTE_FADE_TICKS = 300;
     private static final int LOAD_TIMEOUT_TICKS = 2400;
     private static final int RENDER_IDLE_TICKS = 5;
+    private static final double HORIZON = 100.0D;
 
     /** A moved entity slides into place over three client ticks. */
     private static final int SCENE_SETTLE_TICKS = 8;
@@ -236,6 +237,7 @@ public final class RoboBuddyShowcase {
 
     private void film() {
         this.context.waitTicks(VIGNETTE_FADE_TICKS);
+        this.drawAround();
         this.filmYardWithoutRobot();
         this.filmBuilding();
         this.filmModes();
@@ -244,6 +246,16 @@ public final class RoboBuddyShowcase {
         this.filmDye();
         this.filmRepair();
         this.filmFaces();
+    }
+
+    /** A chunk is first drawn when the camera turns to it, so it turns once before the film. */
+    private void drawAround() {
+        final Vec3 eye = this.context.computeOnClient(client -> client.player.getEyePosition());
+        for (final Direction side : Direction.Plane.HORIZONTAL) {
+            ClientGameTestPlayerActions.lookAt(this.context, eye.relative(side, HORIZON));
+            ClientGameTestWaits.waitForWholeView(
+                    this.context, RENDER_IDLE_TICKS, LOAD_TIMEOUT_TICKS);
+        }
     }
 
     private void filmYardWithoutRobot() {
