@@ -518,7 +518,7 @@ public final class RoboBuddyShowcase {
         this.scene(
                 "repair",
                 "Repair the core",
-                "Two iron or copper ingots make it whole",
+                "Craft the core with iron or copper ingots, and it is whole again",
                 player -> {
                     this.stock(
                             player,
@@ -602,7 +602,7 @@ public final class RoboBuddyShowcase {
                 });
         this.scene(
                 "advancements",
-                "Seven advancements",
+                "Advancements",
                 "Each thing you do with it for the first time counts",
                 player -> {},
                 () -> {
