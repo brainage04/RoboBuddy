@@ -459,7 +459,7 @@ public final class RoboBuddyShowcase {
         this.scene(
                 "dye",
                 "Dye it",
-                "Any dye colours its antenna",
+                "Any dye colours its antenna and its heart",
                 player -> {
                     this.hold(player, new ItemStack(Items.DYE.red()));
                     player.getInventory().setItem(1, new ItemStack(Items.DYE.lime()));
