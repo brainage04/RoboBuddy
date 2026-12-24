@@ -565,6 +565,27 @@ public final class RoboBuddyGameTests {
                 });
     }
 
+    /** Off the ground it has no path yet, which must not count as a chest it cannot reach. */
+    @ServerGameTest(maxTicks = 150)
+    public static void worksRightAfterAFall(final GameTestHelper helper) {
+        floor(helper);
+        chest(
+                helper,
+                new BlockPos(1, 1, 1),
+                Blocks.COPPER_CHEST.weathering().unaffected(),
+                new ItemStack(Items.OAK_PLANKS, GROUP_COUNT));
+        final ChestBlockEntity planks =
+                chest(helper, new BlockPos(6, 1, 3), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 3, 3), mockOwner(helper));
+        robot.setMode(EnumRobotMode.WORK);
+        helper.succeedWhen(
+                () ->
+                        helper.assertTrue(
+                                count(planks, Items.OAK_PLANKS) == 1 + GROUP_COUNT,
+                                "The planks are sorted at once, not after a pause: "
+                                        + count(planks, Items.OAK_PLANKS)));
+    }
+
     @ServerGameTest(maxTicks = 400)
     public static void unownedCompanionStillWorks(final GameTestHelper helper) {
         floor(helper);

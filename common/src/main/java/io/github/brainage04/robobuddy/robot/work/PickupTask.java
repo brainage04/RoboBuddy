@@ -70,7 +70,7 @@ public final class PickupTask extends WorkTask {
     }
 
     private boolean walkTo(final ItemEntity item) {
-        return this.context.robot.getNavigation().moveTo(item, 1, WorkContext.WORK_SPEED);
+        return this.context.moveTo(item);
     }
 
     @Override
