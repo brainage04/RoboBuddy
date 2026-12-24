@@ -59,7 +59,7 @@ public final class RobotWorkGoal extends Goal {
                 || this.robot.getTarget() != null) {
             return false;
         }
-        if (--this.cooldown > 0) {
+        if (--this.cooldown > 0 || !this.canFindPath()) {
             return false;
         }
         this.context();
@@ -71,6 +71,14 @@ public final class RobotWorkGoal extends Goal {
         }
         this.cooldown = IDLE_SCAN_TICKS;
         return false;
+    }
+
+    /**
+     * Off the ground the game finds no path at all (GroundPathNavigation.canUpdatePath), and a task
+     * would give up on a spot that it can reach a moment later.
+     */
+    private boolean canFindPath() {
+        return this.robot.onGround() || this.robot.isInLiquid();
     }
 
     @Override
@@ -89,7 +97,7 @@ public final class RobotWorkGoal extends Goal {
             return;
         }
         this.robot.markWorking();
-        if (task.tick()) {
+        if (this.canFindPath() && task.tick()) {
             task.stop();
             this.running = null;
             this.cooldown = TASK_COOLDOWN_TICKS;
