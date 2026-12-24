@@ -479,6 +479,24 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
+    /** The creeper is nearer, so a companion that took creepers would choose it first. */
+    @ServerGameTest(maxTicks = 200)
+    public static void guardsItsWorkplaceButNotAgainstCreepers(final GameTestHelper helper) {
+        floor(helper);
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), mockOwner(helper));
+        final Creeper creeper =
+                helper.spawnWithNoFreeWill(EntityTypes.CREEPER, new BlockPos(3, 1, 5));
+        final Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(6, 1, 6));
+        robot.setMode(EnumRobotMode.WORK);
+        helper.onEachTick(
+                () ->
+                        helper.assertTrue(
+                                robot.getTarget() != creeper,
+                                "A creeper would blow up the chests it guards"));
+        helper.succeedWhen(
+                () -> helper.assertTrue(robot.getTarget() == zombie, "It must attack the zombie"));
+    }
+
     // ---- work: sorting, collecting, farming, switches
     // --------------------------------------------------------
 
@@ -729,6 +747,28 @@ public final class RoboBuddyGameTests {
                             robot.getInventory().countItem(Items.WHEAT) >= 1,
                             "The harvest lands in the pouch");
                     helper.assertBlockProperty(young, CropBlock.AGE, 1);
+                });
+    }
+
+    @ServerGameTest(maxTicks = 300)
+    public static void aFullPouchLeavesTheHarvestOnTheGround(final GameTestHelper helper) {
+        floor(helper);
+        final BlockPos crop = new BlockPos(2, 1, 5);
+        helper.setBlock(crop.below(), Blocks.FARMLAND);
+        helper.setBlock(crop, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, MATURE_AGE));
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), mockOwner(helper));
+        for (int slot = 0; slot < RobotEntity.POUCH_SIZE; slot++) {
+            robot.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, STACK));
+        }
+        robot.setMode(EnumRobotMode.WORK);
+        helper.succeedWhen(
+                () -> {
+                    helper.assertTrue(
+                            !helper.getBlockState(crop).is(Blocks.WHEAT)
+                                    || helper.getBlockState(crop).getValue(CropBlock.AGE)
+                                            != MATURE_AGE,
+                            "The crop must be harvested");
+                    helper.assertItemEntityPresent(Items.WHEAT, crop, 2.0);
                 });
     }
 
@@ -1314,6 +1354,7 @@ public final class RoboBuddyGameTests {
                     robot.getMode() == EnumRobotMode.FOLLOW,
                     "Offering dye does not change the mode");
         }
+        robot.getInventory().addItem(new ItemStack(Items.COBBLESTONE, STACK));
         final DyeColor last = robot.getDye();
         stranger.setItemInHand(InteractionHand.MAIN_HAND, dyeStack(DyeColor.WHITE, 1));
         robot.mobInteract(stranger, InteractionHand.MAIN_HAND);
@@ -1330,6 +1371,9 @@ public final class RoboBuddyGameTests {
                 TagValueInput.create(
                         ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
         helper.assertTrue(loaded.getDye() == last, "The dye is saved with the companion");
+        helper.assertTrue(
+                count(loaded.getInventory(), Items.COBBLESTONE) == STACK,
+                "What it carries is saved with the companion");
 
         final RobotEntity plain = helper.spawn(ModEntities.ROBOT, new BlockPos(1, 1, 1));
         final TagValueOutput plainOutput =
