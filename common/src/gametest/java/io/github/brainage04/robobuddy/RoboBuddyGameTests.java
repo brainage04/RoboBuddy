@@ -35,10 +35,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
@@ -47,6 +49,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -78,6 +81,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -1695,6 +1699,31 @@ public final class RoboBuddyGameTests {
         helper.assertTrue(
                 advancementDone(owner, helper, "defend"), "Defending earns its advancement");
         helper.assertTrue(!advancementDone(owner, helper, "fetch"), "Nothing was fetched yet");
+        helper.succeed();
+    }
+
+    @ServerGameTest(maxTicks = 100)
+    public static void pickingUpTheIngredientsUnlocksTheRecipe(final GameTestHelper helper) {
+        final ServerPlayer player = mockOwner(helper);
+        player.getAdvancements().reload(helper.getLevel().getServer().getAdvancements());
+        final ResourceKey<Recipe<?>> core =
+                ResourceKey.create(Registries.RECIPE, RoboBuddy.id("robot_core"));
+        helper.assertTrue(!player.getRecipeBook().contains(core), "The recipe starts out locked");
+        for (final Item ingredient :
+                List.of(
+                        Items.AMETHYST_SHARD,
+                        Items.REDSTONE_BLOCK,
+                        Items.IRON_BLOCK,
+                        Items.DIAMOND,
+                        Items.COPPER_INGOT,
+                        Items.GLOWSTONE)) {
+            final ItemStack stack = new ItemStack(ingredient);
+            player.getInventory().add(stack.copy());
+            CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), stack);
+        }
+        helper.assertTrue(
+                player.getRecipeBook().contains(core),
+                "Whoever has had all ingredients knows the Robot Core recipe");
         helper.succeed();
     }
 
