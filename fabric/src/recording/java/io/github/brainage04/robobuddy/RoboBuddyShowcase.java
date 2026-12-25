@@ -106,7 +106,6 @@ public final class RoboBuddyShowcase {
     private static final int SMOKE_TICKS = 45;
 
     private static final int FIGHT_TIMEOUT_TICKS = 400;
-    private static final int MESSAGE_READ_TICKS = 50;
 
     /** How long the game shows a message above the hotbar (Hud.setOverlayMessage). */
     private static final int MESSAGE_SHOWN_TICKS = 60;
@@ -505,7 +504,7 @@ public final class RoboBuddyShowcase {
                                                     == EnumRobotEmotion.HAPPY,
                             WORK_TIMEOUT_TICKS,
                             "the companion sorts, harvests and says that it's done");
-                    this.rest(MESSAGE_READ_TICKS);
+                    this.rest(SCENE_SETTLE_TICKS);
                 });
         this.scene(
                 "sorted",
@@ -572,7 +571,7 @@ public final class RoboBuddyShowcase {
                             player -> this.robot(player).getEmotion() == EnumRobotEmotion.HAPPY,
                             ACTION_TIMEOUT_TICKS,
                             "the companion says that it's done");
-                    this.rest(MESSAGE_READ_TICKS);
+                    this.rest(SCENE_SETTLE_TICKS);
                 });
     }
 
