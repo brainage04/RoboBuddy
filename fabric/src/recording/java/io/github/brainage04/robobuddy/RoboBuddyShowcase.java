@@ -606,8 +606,8 @@ public final class RoboBuddyShowcase {
                     this.hold(player, ItemStack.EMPTY);
                     this.place(
                             player,
-                            this.at(5.5D, 13.5D + HEALTH_SPACING),
-                            this.face(this.at(3.3D, 13.5D + HEALTH_SPACING)));
+                            this.at(6.0D, 13.5D + HEALTH_SPACING),
+                            this.at(3.3D, 13.5D + HEALTH_SPACING).add(0.0D, 1.3D, 0.0D));
                     this.robots(player.level()).forEach(Entity::discard);
                     this.addWithHealth(player, HEALTH_SPACING, 1.0F, "Full health");
                     this.addWithHealth(player, 0.0D, 0.5F, "Half");
