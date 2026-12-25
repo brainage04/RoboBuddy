@@ -278,7 +278,7 @@ public final class RoboBuddyShowcase {
         this.scene(
                 "without",
                 "No companion yet",
-                "The copper chest holds a mix, the other two hold planks and cobblestone",
+                "The copper chest holds a mix, the others hold planks and cobblestone",
                 this::placeAtChests,
                 () -> {
                     this.onPlayer(
@@ -564,7 +564,7 @@ public final class RoboBuddyShowcase {
         this.scene(
                 "health",
                 "How healthy is it?",
-                "The heart beats slower and dimmer, and at 30 percent it cracks and sparks fly",
+                "The heart beats slower and dimmer, and near the end it cracks and sparks fly",
                 player -> {
                     this.hold(player, ItemStack.EMPTY);
                     this.placeAtRobot(player);
