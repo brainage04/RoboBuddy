@@ -100,6 +100,10 @@ public final class RoboBuddyShowcase {
     private static final int ACTION_TIMEOUT_TICKS = 100;
     private static final int STROLL_TIMEOUT_TICKS = 400;
     private static final int WORK_TIMEOUT_TICKS = 900;
+
+    /** Until the smoke of a death is gone. */
+    private static final int SMOKE_TICKS = 45;
+
     private static final int FIGHT_TIMEOUT_TICKS = 400;
 
     private static final double YARD_SOUTH = 16.5D;
@@ -687,18 +691,17 @@ public final class RoboBuddyShowcase {
                     ClientGameTestStages.allowWalk(this.context, "The player picks the core up");
                     ClientGameTestStages.allowTurn(
                             this.context, "The core lies where the fight ended");
-                    this.walk(
-                            this.server
-                                    .computeOnServer(
-                                            server ->
-                                                    this.cores(player(server))
-                                                            .getFirst()
-                                                            .position())
-                                    .with(Direction.Axis.Y, this.floor));
+                    final Vec3 core =
+                            this.server.computeOnServer(
+                                    server -> this.cores(player(server)).getFirst().position());
+                    this.turnTowards(core, TURN_TICKS);
+                    this.rest(SMOKE_TICKS);
+                    this.context.getInput().holdKey(options -> options.keyUp);
                     this.awaitServer(
                             player -> player.getMainHandItem().is(ModItems.DAMAGED_ROBOT_CORE),
                             ACTION_TIMEOUT_TICKS,
                             "the player holds the damaged core");
+                    this.context.getInput().releaseKey(options -> options.keyUp);
                 });
         this.scene(
                 "repair",
