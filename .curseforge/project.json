@@ -1,0 +1,29 @@
+{
+  "gallery": [
+    {
+      "path": "gallery/01-companion.jpg",
+      "title": "A robot companion you build yourself",
+      "description": "A robot companion you build yourself"
+    },
+    {
+      "path": "gallery/02-sorts-chests.jpg",
+      "title": "Sorts your chests",
+      "description": "Sorts your chests"
+    },
+    {
+      "path": "gallery/03-guards-you.jpg",
+      "title": "Guards you",
+      "description": "Guards you"
+    },
+    {
+      "path": "gallery/04-moods.jpg",
+      "title": "Its face shows its mood",
+      "description": "Its face shows its mood"
+    },
+    {
+      "path": "gallery/05-dyes.jpg",
+      "title": "Any dye colors its antenna and its heart",
+      "description": "Any dye colors its antenna and its heart"
+    }
+  ]
+}
