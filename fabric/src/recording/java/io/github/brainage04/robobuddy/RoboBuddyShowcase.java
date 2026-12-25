@@ -1,8 +1,7 @@
 package io.github.brainage04.robobuddy;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestAdvancements;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCrafting;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestMouse;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
@@ -20,7 +19,6 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.core.BlockPos;
@@ -52,7 +50,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -73,7 +70,7 @@ public final class RoboBuddyShowcase {
                     new Mood(EnumRobotEmotion.HAPPY, "Happy", "you are back"),
                     new Mood(EnumRobotEmotion.CURIOUS, "Curious", "someone is near"),
                     new Mood(EnumRobotEmotion.FOCUSED_WORKING, "Working", "sorts or farms"),
-                    new Mood(EnumRobotEmotion.COMBAT_ALERT, "Guarding", "sees a monster"),
+                    new Mood(EnumRobotEmotion.COMBAT_ALERT, "Angry", "sees a monster"),
                     new Mood(EnumRobotEmotion.WORRIED_LOW_HP, "Worried", "low health"),
                     new Mood(EnumRobotEmotion.SLEEPY, "Sleepy", "left in Stay"),
                     new Mood(EnumRobotEmotion.EATING_ORE, "Eating", "you heal it"),
@@ -135,9 +132,6 @@ public final class RoboBuddyShowcase {
     private static final double NEAR_SLEEPER = 2.2D;
     private static final double FOLLOW_DISTANCE = 10.0D;
     private static final double LAST_FACE_X = 11.4D;
-
-    /** The second tab of the advancement screen, in GUI pixels at the film's size. */
-    private static final Vec2 ROBOBUDDY_TAB = new Vec2(240.0F, 99.0F);
 
     private final ClientGameTestContext context;
     private final TestDedicatedServerContext server;
@@ -821,15 +815,7 @@ public final class RoboBuddyShowcase {
                                                                 .getOrStartProgress(found)
                                                                 .isDone()),
                                 "Every advancement of the mod must be earned in the film"),
-                () -> {
-                    this.context.getInput().pressKey(options -> options.keyAdvancements);
-                    this.context.waitForScreen(AdvancementsScreen.class);
-                    ClientGameTestMouse.click(
-                            this.context, ROBOBUDDY_TAB, InputConstants.MOUSE_BUTTON_LEFT);
-                    this.rest(READ_TICKS * 2);
-                    this.context.getInput().pressKey(options -> options.keyAdvancements);
-                    this.context.waitFor(client -> client.gui.screen() == null);
-                });
+                () -> ClientGameTestAdvancements.show(this.context, RoboBuddy.MOD_ID));
     }
 
     /** A dispenser with a core in it, facing an iron block, and a button on top. */
