@@ -19,6 +19,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.core.BlockPos;
@@ -92,6 +93,7 @@ public final class RoboBuddyShowcase {
     private static final int READ_TICKS = 25;
     private static final int TURN_TICKS = 12;
     private static final int ACTION_TIMEOUT_TICKS = 100;
+    private static final int STROLL_TIMEOUT_TICKS = 400;
     private static final int WORK_TIMEOUT_TICKS = 900;
     private static final int FIGHT_TIMEOUT_TICKS = 400;
 
@@ -121,7 +123,6 @@ public final class RoboBuddyShowcase {
     private static final double INGREDIENT_SPACING = 0.45D;
 
     private static final float LOW_HEALTH = 5.0F;
-    private static final int HEALTH_TICKS = 80;
     private static final double HEALTH_SPACING = 1.5D;
     private static final double LABEL_HEIGHT = 1.7D;
     private static final int INGOTS = 3;
@@ -522,14 +523,12 @@ public final class RoboBuddyShowcase {
                                     .setValue(
                                             BlockStateProperties.HORIZONTAL_FACING,
                                             Direction.WEST));
-                    this.place(player, this.at(8.6D, 8.2D), Vec3.atCenterOf(this.stoneChest));
-                    this.spawn(player, this.at(6.5D, 5.5D), EnumRobotMode.WORK, NORTH)
-                            .setNoAi(true); // it waits for the scene to start
+                    this.placeBehindRobot(player, this.at(8.0D, 6.4D));
                 },
                 () -> {
                     ClientGameTestStages.allowNewStart(
                             this.context, "The lever and the lamp are on the other side");
-                    this.onPlayer(player -> this.robot(player).setNoAi(false));
+                    this.useRobot();
                     this.awaitServer(
                             player ->
                                     player.level()
@@ -549,13 +548,15 @@ public final class RoboBuddyShowcase {
                     final BlockState air = Blocks.AIR.defaultBlockState();
                     player.level().setBlockAndUpdate(this.lever, air);
                     player.level().setBlockAndUpdate(this.lamp, air);
-                    this.place(player, this.at(6.5D, 15.5D), this.face(this.at(8.0D, 9.5D)));
-                    this.spawn(player, this.at(6.5D, 11.5D), EnumRobotMode.WORK, NORTH);
+                    this.placeBehindRobot(player, this.at(6.5D, 11.5D));
                     this.husk(player.level(), this.at(9.5D, 7.5D), 15.0F);
+                    this.holdHusks(player, true);
                 },
                 () -> {
                     ClientGameTestStages.allowNewStart(
                             this.context, "The fight needs room, away from the chests");
+                    this.useRobot();
+                    this.onPlayer(player -> this.holdHusks(player, false));
                     this.awaitServer(
                             player -> this.husks(player.level()).isEmpty(),
                             FIGHT_TIMEOUT_TICKS,
@@ -567,7 +568,10 @@ public final class RoboBuddyShowcase {
                 "The heart beats slower and dimmer, and near the end it cracks and sparks fly",
                 player -> {
                     this.hold(player, ItemStack.EMPTY);
-                    this.placeAtRobot(player);
+                    this.place(
+                            player,
+                            this.at(5.5D, 13.5D + HEALTH_SPACING),
+                            this.face(this.at(3.3D, 13.5D + HEALTH_SPACING)));
                     this.robots(player.level()).forEach(Entity::discard);
                     this.addWithHealth(player, HEALTH_SPACING, 1.0F, "Full health");
                     this.addWithHealth(player, 0.0D, 0.5F, "Half");
@@ -576,6 +580,8 @@ public final class RoboBuddyShowcase {
                 () -> {
                     ClientGameTestStages.allowNewStart(
                             this.context, "The hearts are only visible from close by");
+                    ClientGameTestStages.allowWalk(
+                            this.context, "Each heart is seen from the front");
                     this.onPlayer(
                             player ->
                                     check(
@@ -584,7 +590,8 @@ public final class RoboBuddyShowcase {
                                                             .count()
                                                     == 1L,
                                             "Exactly one companion must be at low health"));
-                    this.rest(HEALTH_TICKS);
+                    final double last = this.at(5.5D, 13.5D - HEALTH_SPACING).z;
+                    this.strollRight(client -> client.player.getZ() < last);
                 });
         this.scene(
                 "heal",
@@ -652,22 +659,16 @@ public final class RoboBuddyShowcase {
                 "It leaves its core",
                 "A destroyed companion drops a Damaged Robot Core that nothing can burn or blow up",
                 player -> {
-                    this.place(player, this.at(6.5D, 15.0D), this.face(this.at(6.5D, 11.0D)));
-                    this.spawn(player, this.at(6.5D, 11.0D), EnumRobotMode.WORK, NORTH)
-                            .setHealth(1.0F);
-                    this.husk(player.level(), this.at(6.5D, 5.0D), 20.0F);
-                    // They wait for the scene to start.
-                    this.robot(player).setNoAi(true);
-                    this.husks(player.level()).forEach(husk -> husk.setNoAi(true));
+                    this.placeBehindRobot(player, this.at(6.5D, 11.0D));
+                    this.robot(player).setHealth(1.0F);
+                    this.husk(player.level(), this.at(8.5D, 6.0D), 20.0F);
+                    this.holdHusks(player, true);
                 },
                 () -> {
                     ClientGameTestStages.allowNewStart(
-                            this.context, "The fight needs room, away from the player");
-                    this.onPlayer(
-                            player -> {
-                                this.robot(player).setNoAi(false);
-                                this.husks(player.level()).forEach(husk -> husk.setNoAi(false));
-                            });
+                            this.context, "The fight needs room, away from the dyed companion");
+                    this.useRobot();
+                    this.onPlayer(player -> this.holdHusks(player, false));
                     this.awaitServer(
                             player -> !this.cores(player).isEmpty(),
                             FIGHT_TIMEOUT_TICKS,
@@ -786,10 +787,7 @@ public final class RoboBuddyShowcase {
                     check(
                             shown.equals(Set.of(EnumRobotEmotion.values())),
                             "Every mood must have a companion, not only " + shown);
-                    this.context.getInput().holdKey(options -> options.keyRight);
-                    this.context.waitFor(
-                            client -> client.player.getX() > LAST_FACE_X, ACTION_TIMEOUT_TICKS);
-                    this.context.getInput().releaseKey(options -> options.keyRight);
+                    this.strollRight(client -> client.player.getX() > LAST_FACE_X);
                 });
         this.scene(
                 "advancements",
@@ -815,7 +813,11 @@ public final class RoboBuddyShowcase {
                                                                 .getOrStartProgress(found)
                                                                 .isDone()),
                                 "Every advancement of the mod must be earned in the film"),
-                () -> ClientGameTestAdvancements.show(this.context, RoboBuddy.MOD_ID));
+                () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The player stays where the row of moods ended");
+                    ClientGameTestAdvancements.show(this.context, RoboBuddy.MOD_ID);
+                });
     }
 
     /** A dispenser with a core in it, facing an iron block, and a button on top. */
@@ -879,6 +881,15 @@ public final class RoboBuddyShowcase {
                 player -> !this.robots(player.level()).isEmpty(),
                 ACTION_TIMEOUT_TICKS,
                 "the core and the block become a companion");
+    }
+
+    /** Slowly past a row of companions, so that each label can be read. */
+    private void strollRight(final Predicate<Minecraft> arrived) {
+        this.context.getInput().holdKey(options -> options.keyShift);
+        this.context.getInput().holdKey(options -> options.keyRight);
+        this.context.waitFor(arrived, STROLL_TIMEOUT_TICKS);
+        this.context.getInput().releaseKey(options -> options.keyRight);
+        this.context.getInput().releaseKey(options -> options.keyShift);
     }
 
     private void useRobot() {
@@ -1072,6 +1083,17 @@ public final class RoboBuddyShowcase {
 
     private Vec3 face(final Vec3 feet) {
         return feet.add(0.0D, ROBOT_FACE_HEIGHT, 0.0D);
+    }
+
+    /** South of a new companion in Stay, so that one click puts it to work. */
+    private void placeBehindRobot(final ServerPlayer player, final Vec3 spot) {
+        this.hold(player, ItemStack.EMPTY);
+        this.place(player, spot.add(0.0D, 0.0D, 2.6D), this.face(spot));
+        this.spawn(player, spot, EnumRobotMode.STAY, SOUTH);
+    }
+
+    private void holdHusks(final ServerPlayer player, final boolean still) {
+        this.husks(player.level()).forEach(husk -> husk.setNoAi(still));
     }
 
     /** Face to face with a companion at 3.3, 13.5. */
