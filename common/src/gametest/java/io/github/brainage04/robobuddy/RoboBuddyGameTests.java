@@ -1452,7 +1452,7 @@ public final class RoboBuddyGameTests {
             helper.assertTrue(robot.getDye() == color, color + " dyes the companion");
             helper.assertTrue(dye.getCount() == 1, color + " is used up once");
             robot.mobInteract(owner, InteractionHand.MAIN_HAND);
-            helper.assertTrue(dye.getCount() == 1, "The same colour again is not wasted");
+            helper.assertTrue(dye.getCount() == 1, "The same color again is not wasted");
             helper.assertTrue(
                     robot.getMode() == EnumRobotMode.FOLLOW,
                     "Offering dye does not change the mode");

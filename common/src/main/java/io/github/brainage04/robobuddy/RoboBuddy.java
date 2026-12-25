@@ -31,7 +31,7 @@ public final class RoboBuddy {
      * statistics and advancement triggers the entity reports to.
      */
     public static void initialize() {
-        LOGGER.info("{} initialising...", MOD_NAME);
+        LOGGER.info("{} initializing...", MOD_NAME);
         ModComponents.initialize();
         ModParticles.initialize();
         ModSounds.initialize();
@@ -41,6 +41,6 @@ public final class RoboBuddy {
         ModStats.initialize();
         ModTriggers.initialize();
         DispenserBlock.registerBehavior(ModItems.ROBOT_CORE, new RobotCoreDispenseBehavior());
-        LOGGER.info("{} initialised.", MOD_NAME);
+        LOGGER.info("{} initialized.", MOD_NAME);
     }
 }

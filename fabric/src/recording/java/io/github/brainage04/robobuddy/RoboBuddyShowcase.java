@@ -663,7 +663,7 @@ public final class RoboBuddyShowcase {
         this.scene(
                 "dye",
                 "Dye it",
-                "Any dye colours its antenna and its heart",
+                "Any dye colors its antenna and its heart",
                 player -> {
                     this.hold(player, new ItemStack(Items.DYE.red()));
                     player.getInventory().setItem(1, new ItemStack(Items.DYE.lime()));
@@ -678,7 +678,7 @@ public final class RoboBuddyShowcase {
                             player ->
                                     check(
                                             this.robot(player).getDye() == DyeColor.RED,
-                                            "The first dye must colour the companion"));
+                                            "The first dye must color the companion"));
                     this.context.getInput().pressKey(options -> options.keyHotbarSlots[1]);
                     this.rest(SCENE_START_TICKS);
                     this.useRobot();

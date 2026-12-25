@@ -14,7 +14,7 @@ RoboBuddy is a Fabric and NeoForge mod for Minecraft 26.3 that adds a craftable 
 - **Done signal**: when no work is left it chimes, waves, tells you above the hotbar what it did, and presses a button beside a chest it filled (at most once a minute)
 - **Pouch**: 9 slots, shown in its hand while it carries something
 - **Guard**: in Work mode it attacks hostile mobs inside its work area, creepers excepted
-- **Emotions**: face screen, antenna colour and poses for happy, curious, worried, working, sleeping and angry moods
+- **Emotions**: face screen, antenna color and poses for happy, curious, worried, working, sleeping and angry moods
 - **Damaged Robot Core**: a destroyed companion drops its core with name and mode, and fire, explosions, lightning and cacti cannot destroy the dropped core
 - **Core repair**: Damaged Robot Core + 2 Iron or Copper Ingots in a crafting grid or an anvil
 
