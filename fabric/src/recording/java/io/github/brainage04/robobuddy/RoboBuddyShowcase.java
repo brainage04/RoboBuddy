@@ -1,6 +1,7 @@
 package io.github.brainage04.robobuddy;
 
 import io.github.brainage04.minecraftmodconventions.ClientGameTestAdvancements;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCrafting;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
@@ -92,6 +93,10 @@ public final class RoboBuddyShowcase {
     private static final int SCENE_START_TICKS = 6;
     private static final int READ_TICKS = 25;
     private static final int TURN_TICKS = 12;
+
+    /** Less than half a degree off. */
+    private static final double FACING = 0.99997D;
+
     private static final int ACTION_TIMEOUT_TICKS = 100;
     private static final int STROLL_TIMEOUT_TICKS = 400;
     private static final int WORK_TIMEOUT_TICKS = 900;
@@ -310,8 +315,7 @@ public final class RoboBuddyShowcase {
     private void openChests() {
         ClientGameTestStages.allowTurn(this.context, "Each of the three chests is opened");
         for (final BlockPos chest : List.of(this.input, this.planksChest, this.stoneChest)) {
-            ClientGameTestPlayerActions.turnTowards(
-                    this.context, Vec3.atCenterOf(chest), TURN_TICKS);
+            this.turnTowards(Vec3.atCenterOf(chest), TURN_TICKS);
             ClientGameTestPlayerActions.useOnBlock(this.context, chest);
             this.context.waitForScreen(AbstractContainerScreen.class);
             this.rest(READ_TICKS);
@@ -610,6 +614,8 @@ public final class RoboBuddyShowcase {
                     robot.setHealth(LOW_HEALTH);
                 },
                 () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The last companion of the row was at its other end");
                     for (int ingot = 0; ingot < INGOTS; ingot++) {
                         if (ingot > 0) {
                             this.rest(SCENE_SETTLE_TICKS);
@@ -665,7 +671,7 @@ public final class RoboBuddyShowcase {
                 player -> {
                     this.placeBehindRobot(player, this.at(6.5D, 11.0D));
                     this.robot(player).setHealth(1.0F);
-                    this.husk(player.level(), this.at(8.5D, 6.0D), 20.0F);
+                    this.husk(player.level(), this.at(7.6D, 9.0D), 20.0F);
                     this.holdHusks(player, true);
                 },
                 () -> {
@@ -678,6 +684,21 @@ public final class RoboBuddyShowcase {
                             FIGHT_TIMEOUT_TICKS,
                             "the companion drops its core");
                     this.onPlayer(player -> this.husks(player.level()).forEach(Entity::discard));
+                    ClientGameTestStages.allowWalk(this.context, "The player picks the core up");
+                    ClientGameTestStages.allowTurn(
+                            this.context, "The core lies where the fight ended");
+                    this.walk(
+                            this.server
+                                    .computeOnServer(
+                                            server ->
+                                                    this.cores(player(server))
+                                                            .getFirst()
+                                                            .position())
+                                    .with(Direction.Axis.Y, this.floor));
+                    this.awaitServer(
+                            player -> player.getMainHandItem().is(ModItems.DAMAGED_ROBOT_CORE),
+                            ACTION_TIMEOUT_TICKS,
+                            "the player holds the damaged core");
                 });
         this.scene(
                 "repair",
@@ -844,7 +865,7 @@ public final class RoboBuddyShowcase {
     /** Opens the crafting table, fills the grid with the mouse and takes {@code result}. */
     private void craft(
             final List<List<Integer>> cells, final int firstMenuSlot, final Item result) {
-        ClientGameTestPlayerActions.turnTowards(this.context, this.tableTop(), TURN_TICKS);
+        this.turnTowards(this.tableTop(), TURN_TICKS);
         ClientGameTestPlayerActions.useOnBlock(this.context, this.table);
         this.context.waitForScreen(CraftingScreen.class);
         ClientGameTestCrafting.fillGrid(this.context, cells, firstMenuSlot);
@@ -876,10 +897,8 @@ public final class RoboBuddyShowcase {
     private void assemble() {
         ClientGameTestStages.allowTurn(
                 this.context, "The player crafts at the table, then uses the block beside it");
-        ClientGameTestPlayerActions.turnTowards(
-                this.context,
-                Vec3.atCenterOf(this.chassis.above()).subtract(0.0D, 0.5D, 0.0D),
-                TURN_TICKS);
+        this.turnTowards(
+                Vec3.atCenterOf(this.chassis.above()).subtract(0.0D, 0.5D, 0.0D), TURN_TICKS);
         ClientGameTestPlayerActions.useOnBlock(this.context, this.chassis);
         this.awaitServer(
                 player -> !this.robots(player.level()).isEmpty(),
@@ -896,9 +915,22 @@ public final class RoboBuddyShowcase {
         this.context.getInput().releaseKey(options -> options.keyShift);
     }
 
+    /** Turns to {@code target} like a person, and not at all when the player looks at it. */
+    private void turnTowards(final Vec3 target, final int ticks) {
+        final double facing =
+                this.context.computeOnClient(
+                        client ->
+                                target.subtract(client.player.getEyePosition())
+                                        .normalize()
+                                        .dot(client.player.getViewVector(1.0F)));
+        if (facing < FACING) {
+            ClientGameTestPlayerActions.turnTowards(this.context, target, ticks);
+        }
+    }
+
     private void useRobot() {
         final int id = this.robotId();
-        ClientGameTestPlayerActions.turnTowards(this.context, this.robotFace(id), TURN_TICKS / 2);
+        this.turnTowards(this.robotFace(id), TURN_TICKS / 2);
         ClientGameTestPlayerActions.requireLookingAtEntity(this.context, id);
         ClientGameTestPlayerActions.click(this.context, options -> options.keyUse);
         this.context.waitTicks(2);
@@ -917,8 +949,7 @@ public final class RoboBuddyShowcase {
     private void walk(final Vec3 spot) {
         final double eyeHeight =
                 this.context.computeOnClient(client -> (double) client.player.getEyeHeight());
-        ClientGameTestPlayerActions.turnTowards(
-                this.context, spot.add(0.0D, eyeHeight, 0.0D), TURN_TICKS);
+        this.turnTowards(spot.add(0.0D, eyeHeight, 0.0D), TURN_TICKS);
         ClientGameTestPlayerActions.walkTo(this.context, spot, WALK_STOP_DISTANCE);
     }
 
@@ -940,6 +971,7 @@ public final class RoboBuddyShowcase {
         this.onPlayer(setup);
         this.context.waitTicks(SCENE_SETTLE_TICKS);
         ClientGameTestWaits.waitForWholeView(this.context, RENDER_IDLE_TICKS, LOAD_TIMEOUT_TICKS);
+        ClientGameTestCommands.clearChat(this.context);
 
         final String id = "robobuddy." + name;
         ClientGameTestStages.markStage(id);
