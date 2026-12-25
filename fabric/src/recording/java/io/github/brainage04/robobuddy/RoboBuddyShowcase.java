@@ -504,7 +504,7 @@ public final class RoboBuddyShowcase {
                                                     == EnumRobotEmotion.HAPPY,
                             WORK_TIMEOUT_TICKS,
                             "the companion sorts, harvests and says that it's done");
-                    this.rest(SCENE_SETTLE_TICKS);
+                    this.rest(SCENE_SETTLE_TICKS / 2);
                 });
         this.scene(
                 "sorted",
@@ -571,7 +571,7 @@ public final class RoboBuddyShowcase {
                             player -> this.robot(player).getEmotion() == EnumRobotEmotion.HAPPY,
                             ACTION_TIMEOUT_TICKS,
                             "the companion says that it's done");
-                    this.rest(SCENE_SETTLE_TICKS);
+                    this.rest(SCENE_SETTLE_TICKS / 2);
                 });
     }
 
