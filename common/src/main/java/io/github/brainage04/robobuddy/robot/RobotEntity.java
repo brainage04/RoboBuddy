@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -163,6 +164,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     private final RobotPoseBlend poseBlend = new RobotPoseBlend();
     private final Map<EnumRobotAction, AnimationState> animations =
             new EnumMap<>(EnumRobotAction.class);
+    private RobotWorkGoal workGoal;
     private @Nullable BlockPos homePos;
     private @Nullable BlockPos openedContainerPos;
     private int lastWorkTick = -WORK_FACE_LINGER_TICKS;
@@ -216,7 +218,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                         CREEPER_AVOID_SPRINT_SPEED,
                         EntitySelector.NO_CREATIVE_OR_SPECTATOR));
         this.goalSelector.addGoal(PRIORITY_MELEE, new MeleeAttackGoal(this, MELEE_SPEED, true));
-        this.goalSelector.addGoal(PRIORITY_WORK, new RobotWorkGoal(this));
+        this.workGoal = new RobotWorkGoal(this);
+        this.goalSelector.addGoal(PRIORITY_WORK, this.workGoal);
         this.goalSelector.addGoal(
                 PRIORITY_FOLLOW,
                 new RobotFollowGoal(this, FOLLOW_SPEED, SIT_DISTANCE_START, FOLLOW_STOP_DISTANCE));
@@ -293,6 +296,7 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         this.applyMode(mode);
         if (mode == EnumRobotMode.WORK) {
             this.homePos = this.blockPosition();
+            this.workGoal.beginShift();
         }
     }
 
@@ -433,6 +437,30 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         player.sendOverlayMessage(
                 Component.translatable(
                         "robobuddy.message.mode", this.getDisplayName(), next.label()));
+    }
+
+    /** All work is done: chimes, waves and tells the owner what it did. */
+    public void reportDone(final int itemsSorted, final int cropsHarvested) {
+        this.cheer();
+        this.playSound(ModSounds.CHIME, 1.0F, CHIME_BASE_PITCH);
+        if (this.getOwner() instanceof ServerPlayer owner) {
+            final MutableComponent work = Component.empty();
+            if (itemsSorted > 0) {
+                work.append(counted("robobuddy.message.done.items", itemsSorted));
+            }
+            if (itemsSorted > 0 && cropsHarvested > 0) {
+                work.append(", ");
+            }
+            if (cropsHarvested > 0) {
+                work.append(counted("robobuddy.message.done.crops", cropsHarvested));
+            }
+            owner.sendOverlayMessage(
+                    Component.translatable("robobuddy.message.done", this.getDisplayName(), work));
+        }
+    }
+
+    private static Component counted(final String key, final int count) {
+        return Component.translatable(count == 1 ? key + ".one" : key, count);
     }
 
     private void cheer() {

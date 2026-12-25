@@ -4,6 +4,7 @@ import io.github.brainage04.robobuddy.robot.RobotEntity;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import java.util.List;
 import java.util.function.Predicate;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -23,13 +24,17 @@ public final class WorkContext {
     public static final double WORK_SPEED = 1.2;
     public static final double REACH_SQR = 6.25;
     private static final int BLOCK_TICKS = 200;
-    private static final int PRESS_COOLDOWN_TICKS = 100;
+
+    /** A field that ripens crop by crop would otherwise call the owner after every one. */
+    private static final int REPORT_INTERVAL_TICKS = SharedConstants.TICKS_PER_MINUTE;
 
     public final RobotEntity robot;
     public final ServerLevel level;
     private final Long2LongOpenHashMap blocked = new Long2LongOpenHashMap();
-    private final Long2LongOpenHashMap pressCooldown = new Long2LongOpenHashMap();
-    private @Nullable BlockPos pendingPress;
+    private @Nullable BlockPos button;
+    private int itemsSorted;
+    private int cropsHarvested;
+    private long nextReport;
 
     public WorkContext(final @NotNull RobotEntity robot, final @NotNull ServerLevel level) {
         this.robot = robot;
@@ -80,19 +85,41 @@ public final class WorkContext {
         return pos.distToCenterSqr(this.robot.position()) <= REACH_SQR;
     }
 
-    public void requestPress(final @NotNull BlockPos pos) {
-        if (this.pressCooldown.get(pos.asLong()) <= this.level.getGameTime()) {
-            this.pendingPress = pos;
-        }
+    /** Starts counting again, when the owner puts the companion to work. */
+    public void beginShift() {
+        this.itemsSorted = 0;
+        this.cropsHarvested = 0;
+        this.button = null;
+        this.nextReport = 0L;
     }
 
-    public @Nullable BlockPos takePendingPress() {
-        final BlockPos pos = this.pendingPress;
-        this.pendingPress = null;
-        if (pos != null) {
-            this.pressCooldown.put(pos.asLong(), this.level.getGameTime() + PRESS_COOLDOWN_TICKS);
-        }
-        return pos;
+    public void countSorted(final int items) {
+        this.itemsSorted += items;
+    }
+
+    public void countHarvest() {
+        this.cropsHarvested++;
+    }
+
+    /** The button to press when all work is done, or null for none. */
+    public @Nullable BlockPos button() {
+        return this.button;
+    }
+
+    public void rememberButton(final @Nullable BlockPos pos) {
+        this.button = pos;
+    }
+
+    public boolean isReportDue() {
+        return (this.itemsSorted > 0 || this.cropsHarvested > 0)
+                && this.level.getGameTime() >= this.nextReport;
+    }
+
+    /** Calls the owner with what was done since the last report. */
+    public void report() {
+        this.robot.reportDone(this.itemsSorted, this.cropsHarvested);
+        this.beginShift();
+        this.nextReport = this.level.getGameTime() + REPORT_INTERVAL_TICKS;
     }
 
     /** The nearest destination chest that already holds this stack's item, or null. */
@@ -105,10 +132,19 @@ public final class WorkContext {
                                 && this.accepts(target, stack));
     }
 
-    /** The nearest destination chest with room for the stack, used when no chest matches it. */
+    /**
+     * Where a stack goes that no chest matches: the nearest empty chest, or else the nearest one
+     * with room.
+     */
     public @Nullable ContainerTarget stashDestination(
             final @NotNull ItemStack stack, final @NotNull List<ContainerTarget> containers) {
-        return this.nearest(containers, target -> this.accepts(target, stack));
+        final ContainerTarget empty =
+                this.nearest(
+                        containers,
+                        target -> target.container().isEmpty() && this.accepts(target, stack));
+        return empty != null
+                ? empty
+                : this.nearest(containers, target -> this.accepts(target, stack));
     }
 
     private boolean accepts(final ContainerTarget target, final ItemStack stack) {

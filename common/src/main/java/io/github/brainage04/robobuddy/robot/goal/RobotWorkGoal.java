@@ -5,7 +5,7 @@ import io.github.brainage04.robobuddy.robot.work.DeliverTask;
 import io.github.brainage04.robobuddy.robot.work.FetchTask;
 import io.github.brainage04.robobuddy.robot.work.HarvestTask;
 import io.github.brainage04.robobuddy.robot.work.PickupTask;
-import io.github.brainage04.robobuddy.robot.work.PressTask;
+import io.github.brainage04.robobuddy.robot.work.ReportTask;
 import io.github.brainage04.robobuddy.robot.work.WorkContext;
 import io.github.brainage04.robobuddy.robot.work.WorkTask;
 import java.util.EnumSet;
@@ -15,10 +15,11 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Runs one work task at a time in WORK mode: deliver the pouch, press a switch, harvest, pick up
- * items, fetch from an input container. The cooldown between tasks is {@value #TASK_COOLDOWN_TICKS}
- * ticks and {@value #IDLE_SCAN_TICKS} ticks when nothing is to do; the vanilla Copper Golem waits
- * 60 to 100 ticks between trips (CopperGolem constructor, TRANSPORT_ITEMS_COOLDOWN_TICKS).
+ * Runs one work task at a time in WORK mode: deliver the pouch, harvest, pick up items, fetch from
+ * an input container, and report once nothing is left. The cooldown between tasks is {@value
+ * #TASK_COOLDOWN_TICKS} ticks and {@value #IDLE_SCAN_TICKS} ticks when nothing is to do; the
+ * vanilla Copper Golem waits 60 to 100 ticks between trips (CopperGolem constructor,
+ * TRANSPORT_ITEMS_COOLDOWN_TICKS).
  */
 public final class RobotWorkGoal extends Goal {
     private static final int TASK_COOLDOWN_TICKS = 6;
@@ -35,6 +36,13 @@ public final class RobotWorkGoal extends Goal {
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
+    /** The owner put the companion to work, so its report covers what it does from now on. */
+    public void beginShift() {
+        if (this.context != null) {
+            this.context.beginShift();
+        }
+    }
+
     private WorkContext context() {
         if (this.context == null) {
             final WorkContext created =
@@ -43,10 +51,10 @@ public final class RobotWorkGoal extends Goal {
             this.tasks =
                     List.of(
                             new DeliverTask(created),
-                            new PressTask(created),
                             new HarvestTask(created),
                             new PickupTask(created),
-                            new FetchTask(created));
+                            new FetchTask(created),
+                            new ReportTask(created));
         }
         return this.context;
     }

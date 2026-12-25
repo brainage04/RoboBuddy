@@ -149,8 +149,9 @@ public final class RoboBuddyShowcase {
     private final BlockPos input;
     private final BlockPos planksChest;
     private final BlockPos stoneChest;
-    private final BlockPos lever;
-    private final BlockPos lamp;
+    private final BlockPos wheatChest;
+    private final BlockPos button;
+    private final BlockPos bell;
     private final BlockPos table;
     private final BlockPos chassis;
     private final BlockPos dispenser;
@@ -164,11 +165,12 @@ public final class RoboBuddyShowcase {
         this.context = context;
         this.server = server;
         this.floor = floor;
-        this.input = new BlockPos(4, floor, 3);
+        this.input = new BlockPos(5, floor, 3);
         this.planksChest = new BlockPos(7, floor, 3);
         this.stoneChest = new BlockPos(9, floor, 3);
-        this.lever = new BlockPos(10, floor, 3);
-        this.lamp = new BlockPos(11, floor, 3);
+        this.wheatChest = new BlockPos(11, floor, 3);
+        this.button = new BlockPos(12, floor, 3);
+        this.bell = new BlockPos(13, floor, 3);
         this.table = new BlockPos(13, floor, 9);
         this.chassis = new BlockPos(13, floor, 11);
         this.dispenser = new BlockPos(2, floor, 13);
@@ -211,7 +213,7 @@ public final class RoboBuddyShowcase {
         this.resetWork(level);
     }
 
-    /** Mixed items in the copper chest, one matching item in each chest, and three ripe crops. */
+    /** A mix in the copper chest, one item to match in two chests, an empty one and ripe wheat. */
     private void resetWork(final ServerLevel level) {
         this.placeChest(
                 level,
@@ -229,6 +231,7 @@ public final class RoboBuddyShowcase {
                 this.stoneChest,
                 Blocks.CHEST.defaultBlockState(),
                 new ItemStack(Items.COBBLESTONE));
+        this.placeChest(level, this.wheatChest, Blocks.CHEST.defaultBlockState());
         final CropBlock wheat = (CropBlock) Blocks.WHEAT;
         for (final BlockPos crop : this.crops()) {
             level.setBlockAndUpdate(
@@ -288,7 +291,7 @@ public final class RoboBuddyShowcase {
         this.scene(
                 "without",
                 "No companion yet",
-                "The copper chest holds a mix, the others hold planks and cobblestone",
+                "The copper chest holds a mix, then come planks, cobblestone and an empty chest",
                 this::placeAtChests,
                 () -> {
                     this.onPlayer(
@@ -311,14 +314,15 @@ public final class RoboBuddyShowcase {
                 });
     }
 
-    /** Where all three chests are within reach. */
+    /** Where every chest is within reach. */
     private void placeAtChests(final ServerPlayer player) {
-        this.place(player, this.at(6.8D, 5.8D), Vec3.atCenterOf(this.input));
+        this.place(player, this.at(8.5D, 5.8D), Vec3.atCenterOf(this.input));
     }
 
     private void openChests() {
-        ClientGameTestStages.allowTurn(this.context, "Each of the three chests is opened");
-        for (final BlockPos chest : List.of(this.input, this.planksChest, this.stoneChest)) {
+        ClientGameTestStages.allowTurn(this.context, "Every chest is opened");
+        for (final BlockPos chest :
+                List.of(this.input, this.planksChest, this.stoneChest, this.wheatChest)) {
             this.turnTowards(Vec3.atCenterOf(chest), TURN_TICKS);
             ClientGameTestPlayerActions.useOnBlock(this.context, chest);
             this.context.waitForScreen(AbstractContainerScreen.class);
@@ -465,7 +469,7 @@ public final class RoboBuddyShowcase {
         this.scene(
                 "work",
                 "Work",
-                "It sorts the copper chest and replants the wheat",
+                "It sorts the copper chest, harvests the wheat, and says when it's done",
                 player -> {
                     this.resetWork(player.level());
                     this.place(player, this.at(6.5D, 10.0D), this.face(this.at(6.5D, 7.7D)));
@@ -486,14 +490,17 @@ public final class RoboBuddyShowcase {
                                                             Items.COBBLESTONE)
                                                     > SORTED_ITEMS
                                             && this.crops().stream()
-                                                    .noneMatch(crop -> this.isRipe(player, crop)),
+                                                    .noneMatch(crop -> this.isRipe(player, crop))
+                                            && this.robot(player).getEmotion()
+                                                    == EnumRobotEmotion.HAPPY,
                             WORK_TIMEOUT_TICKS,
-                            "the companion sorts the chest and harvests the wheat");
+                            "the companion sorts, harvests and says that it's done");
+                    this.rest(READ_TICKS);
                 });
         this.scene(
                 "sorted",
                 "All sorted",
-                "The planks went to the planks, and the cobblestone to the cobblestone",
+                "Planks to planks, cobblestone to cobblestone, and the wheat into the empty chest",
                 player -> {
                     this.placeAtChests(player);
                     this.spawn(player, this.at(2.2D, 4.8D), EnumRobotMode.WORK, SOUTH)
@@ -511,43 +518,51 @@ public final class RoboBuddyShowcase {
                                                                     player,
                                                                     this.stoneChest,
                                                                     Items.COBBLESTONE)
-                                                            == SORTED_ITEMS + 1,
+                                                            == SORTED_ITEMS + 1
+                                                    && this.count(
+                                                                    player,
+                                                                    this.wheatChest,
+                                                                    Items.WHEAT)
+                                                            == this.crops().size(),
                                             "Each chest must hold all items of its kind"));
                     this.openChests();
                 });
         this.scene(
-                "redstone",
-                "It works your redstone",
-                "After a delivery it pulls the lever or presses the button beside the chest",
+                "button",
+                "It can call you",
+                "When all work is done, it presses a button beside a chest, here for a bell",
                 player -> {
                     final ServerLevel level = player.level();
                     this.placeChest(
                             level,
                             this.input,
                             Blocks.COPPER_CHEST.weathering().unaffected().defaultBlockState(),
-                            new ItemStack(Items.COBBLESTONE, SORTED_ITEMS));
-                    level.setBlockAndUpdate(this.lamp, Blocks.REDSTONE_LAMP.defaultBlockState());
+                            new ItemStack(Items.WHEAT, SORTED_ITEMS));
                     level.setBlockAndUpdate(
-                            this.lever,
-                            Blocks.LEVER
+                            this.button,
+                            Blocks.STONE_BUTTON
                                     .defaultBlockState()
-                                    .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.WALL)
-                                    .setValue(
-                                            BlockStateProperties.HORIZONTAL_FACING,
-                                            Direction.WEST));
-                    this.placeBehindRobot(player, this.at(8.0D, 6.4D));
+                                    .setValue(ButtonBlock.FACE, AttachFace.FLOOR));
+                    level.setBlockAndUpdate(this.bell, Blocks.BELL.defaultBlockState());
+                    this.placeBehindRobot(player, this.at(9.5D, 6.4D));
                 },
                 () -> {
                     ClientGameTestStages.allowNewStart(
-                            this.context, "The lever and the lamp are on the other side");
+                            this.context, "The button and the bell are on the other side");
                     this.useRobot();
                     this.awaitServer(
                             player ->
                                     player.level()
-                                            .getBlockState(this.lamp)
-                                            .getValue(BlockStateProperties.LIT),
+                                            .getBlockState(this.bell)
+                                            .getValue(BlockStateProperties.POWERED),
                             WORK_TIMEOUT_TICKS,
-                            "the companion delivers and lights the lamp");
+                            "the companion delivers and rings the bell");
+                    this.awaitServer(
+                            player ->
+                                    this.robot(player).getEmotion() == EnumRobotEmotion.HAPPY,
+                            ACTION_TIMEOUT_TICKS,
+                            "the companion says that it's done");
+                    this.rest(READ_TICKS);
                 });
     }
 
@@ -558,8 +573,8 @@ public final class RoboBuddyShowcase {
                 "In Work it also fights monsters that come into its area",
                 player -> {
                     final BlockState air = Blocks.AIR.defaultBlockState();
-                    player.level().setBlockAndUpdate(this.lever, air);
-                    player.level().setBlockAndUpdate(this.lamp, air);
+                    player.level().setBlockAndUpdate(this.button, air);
+                    player.level().setBlockAndUpdate(this.bell, air);
                     this.placeBehindRobot(player, this.at(6.5D, 11.5D));
                     this.husk(player.level(), this.at(9.5D, 7.5D), 15.0F);
                     this.holdHusks(player, true);

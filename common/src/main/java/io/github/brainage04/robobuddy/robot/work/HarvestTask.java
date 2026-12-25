@@ -105,6 +105,7 @@ public final class HarvestTask extends WorkTask {
         this.context.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
         this.context.level.gameEvent(robot, GameEvent.BLOCK_DESTROY, pos);
         robot.recordAction(ModStats.CROPS_HARVESTED, 1, null);
+        this.context.countHarvest();
         final boolean replanted =
                 takeSeed(
                         drops,

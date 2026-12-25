@@ -118,6 +118,7 @@ public final class RoboBuddyGameTests {
     private static final int GROUP_COUNT = 10;
     private static final int GEM_COUNT = 3;
     private static final int SORT_DEADLINE_TICKS = 300;
+    private static final int QUIET_TICKS = 100;
     private static final Vec3 OWNER_SPOT = new Vec3(3.5, 1.0, 6.5);
 
     private RoboBuddyGameTests() {}
@@ -775,35 +776,150 @@ public final class RoboBuddyGameTests {
         helper.succeed();
     }
 
-    @ServerGameTest(maxTicks = 400)
-    public static void pressesButtonAfterDelivery(final GameTestHelper helper) {
+    @ServerGameTest(maxTicks = 600)
+    public static void pressesButtonOnceWhenAllIsDone(final GameTestHelper helper) {
         floor(helper);
         final ServerPlayer owner = mockOwner(helper);
         chest(
                 helper,
                 new BlockPos(1, 1, 1),
                 Blocks.COPPER_CHEST.weathering().unaffected(),
-                new ItemStack(Items.OAK_PLANKS, GROUP_COUNT));
-        chest(helper, new BlockPos(6, 1, 3), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
-        final BlockPos button = new BlockPos(7, 1, 3);
-        helper.setBlock(
-                button,
-                Blocks.STONE_BUTTON
-                        .defaultBlockState()
-                        .setValue(ButtonBlock.FACE, AttachFace.FLOOR));
-        final BlockPos decoy = new BlockPos(4, 1, 3);
-        helper.setBlock(
-                decoy,
-                Blocks.STONE_BUTTON
-                        .defaultBlockState()
-                        .setValue(ButtonBlock.FACE, AttachFace.FLOOR));
+                new ItemStack(Items.OAK_PLANKS, GROUP_COUNT),
+                new ItemStack(Items.COBBLESTONE, GROUP_COUNT));
+        chest(helper, new BlockPos(4, 1, 1), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
+        final ChestBlockEntity stone =
+                chest(
+                        helper,
+                        new BlockPos(6, 1, 5),
+                        Blocks.CHEST,
+                        new ItemStack(Items.COBBLESTONE));
+        final BlockPos button = new BlockPos(5, 1, 1);
+        final BlockPos decoy = new BlockPos(3, 1, 5);
+        for (final BlockPos pos : List.of(button, decoy)) {
+            helper.setBlock(
+                    pos,
+                    Blocks.STONE_BUTTON
+                            .defaultBlockState()
+                            .setValue(ButtonBlock.FACE, AttachFace.FLOOR));
+        }
         final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
         robot.setMode(EnumRobotMode.WORK);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertBlockProperty(button, ButtonBlock.POWERED, true))
+                .thenExecute(
+                        () ->
+                                helper.assertTrue(
+                                        count(stone, Items.COBBLESTONE) == 1 + GROUP_COUNT,
+                                        "It presses only after the last delivery"))
+                .thenWaitUntil(
+                        () -> helper.assertBlockProperty(button, ButtonBlock.POWERED, false))
+                .thenExecuteFor(
+                        QUIET_TICKS,
+                        () -> {
+                            helper.assertBlockProperty(button, ButtonBlock.POWERED, false);
+                            helper.assertBlockProperty(decoy, ButtonBlock.POWERED, false);
+                        })
+                .thenSucceed();
+    }
+
+    @ServerGameTest(maxTicks = 600)
+    public static void tellsItsOwnerOnceWhenAllIsDone(final GameTestHelper helper) {
+        floor(helper);
+        final ConnectedPlayer owner = connectedPlayer(helper);
+        final ChestBlockEntity input =
+                chest(
+                        helper,
+                        new BlockPos(1, 1, 1),
+                        Blocks.COPPER_CHEST.weathering().unaffected(),
+                        new ItemStack(Items.OAK_PLANKS, GROUP_COUNT));
+        final ChestBlockEntity planks =
+                chest(helper, new BlockPos(6, 1, 1), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS));
+        final BlockPos crop = new BlockPos(2, 1, 5);
+        helper.setBlock(crop.below(), Blocks.FARMLAND);
+        helper.setBlock(crop, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, MATURE_AGE));
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner.player());
+        robot.setMode(EnumRobotMode.WORK);
+        final Component[] message = new Component[1];
+        helper.startSequence()
+                .thenWaitUntil(
+                        () -> {
+                            message[0] = lastOverlay(owner.channel());
+                            helper.assertTrue(
+                                    isTranslation(message[0], "robobuddy.message.done"),
+                                    "The owner is told, last heard " + message[0]);
+                        })
+                .thenExecute(
+                        () -> {
+                            helper.assertBlockProperty(crop, CropBlock.AGE, 0);
+                            helper.assertTrue(
+                                    count(planks, Items.OAK_PLANKS) == 1 + GROUP_COUNT,
+                                    "It tells only after the last delivery");
+                            final int sorted =
+                                    planks.countItem(Items.OAK_PLANKS)
+                                            + planks.countItem(Items.WHEAT)
+                                            + planks.countItem(Items.WHEAT_SEEDS)
+                                            - 1;
+                            final Component work =
+                                    (Component)
+                                            ((TranslatableContents) message[0].getContents())
+                                                    .getArgs()[1];
+                            helper.assertTrue(
+                                    isTranslation(
+                                                    work.getSiblings().getFirst(),
+                                                    "robobuddy.message.done.items")
+                                            && firstArgument(work.getSiblings().getFirst())
+                                                    .equals(sorted)
+                                            && isTranslation(
+                                                    work.getSiblings().getLast(),
+                                                    "robobuddy.message.done.crops.one"),
+                                    "It names " + sorted + " items and one crop, not " + work);
+                            helper.assertTrue(
+                                    robot.getEmotion() == EnumRobotEmotion.HAPPY,
+                                    "It cheers, not " + robot.getEmotion());
+                            input.setItem(0, new ItemStack(Items.OAK_PLANKS));
+                        })
+                .thenWaitUntil(
+                        () ->
+                                helper.assertTrue(
+                                        count(planks, Items.OAK_PLANKS) == 2 + GROUP_COUNT,
+                                        "It goes on working"))
+                .thenExecuteFor(
+                        QUIET_TICKS,
+                        () ->
+                                helper.assertTrue(
+                                        lastOverlay(owner.channel()) == null,
+                                        "It keeps quiet for a minute after a report"))
+                .thenExecute(
+                        () -> {
+                            robot.setMode(EnumRobotMode.WORK);
+                            input.setItem(0, new ItemStack(Items.OAK_PLANKS));
+                        })
+                .thenWaitUntil(
+                        () ->
+                                helper.assertTrue(
+                                        isTranslation(
+                                                lastOverlay(owner.channel()),
+                                                "robobuddy.message.done"),
+                                        "Work it was just given is reported at once"))
+                .thenSucceed();
+    }
+
+    @ServerGameTest(maxTicks = 400)
+    public static void stashesInAnEmptyChestFirst(final GameTestHelper helper) {
+        floor(helper);
+        final ServerPlayer owner = mockOwner(helper);
+        final ChestBlockEntity near =
+                chest(helper, new BlockPos(3, 1, 1), Blocks.CHEST, new ItemStack(Items.STICK));
+        final ChestBlockEntity empty = chest(helper, new BlockPos(7, 1, 7), Blocks.CHEST);
+        final RobotEntity robot = ownedRobot(helper, new BlockPos(3, 1, 3), owner);
+        robot.setMode(EnumRobotMode.WORK);
+        helper.spawnItem(Items.GOLD_NUGGET, new BlockPos(2, 1, 2));
         helper.succeedWhen(
-                () -> {
-                    helper.assertBlockProperty(button, ButtonBlock.POWERED, true);
-                    helper.assertBlockProperty(decoy, ButtonBlock.POWERED, false);
-                });
+                () ->
+                        helper.assertTrue(
+                                count(empty, Items.GOLD_NUGGET) == 1
+                                        && count(near, Items.GOLD_NUGGET) == 0,
+                                "The nugget goes to the empty chest, not to the sticks"));
     }
 
     @ServerGameTest(maxTicks = 400)
@@ -1104,6 +1220,10 @@ public final class RoboBuddyGameTests {
             outbound = channel.readOutbound();
         }
         return last;
+    }
+
+    private static Object firstArgument(final Component component) {
+        return ((TranslatableContents) component.getContents()).getArgs()[0];
     }
 
     private static boolean isTranslation(final Component component, final String key) {
@@ -1760,13 +1880,13 @@ public final class RoboBuddyGameTests {
                 });
     }
 
-    // ---- Phase 1 review gaps: lever, container changes, unreachable targets, permissions
+    // ---- Phase 1 review gaps: levers, container changes, unreachable targets, permissions
     // ---------------
 
     @ServerGameTest(maxTicks = 400)
-    public static void pressesLeverAfterDelivery(final GameTestHelper helper) {
+    public static void leavesLeversAlone(final GameTestHelper helper) {
         floor(helper);
-        final ServerPlayer owner = mockOwner(helper);
+        final ConnectedPlayer owner = connectedPlayer(helper);
         chest(
                 helper,
                 new BlockPos(1, 1, 1),
@@ -1777,16 +1897,15 @@ public final class RoboBuddyGameTests {
         helper.setBlock(
                 lever,
                 Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
-        final BlockPos decoy = new BlockPos(4, 1, 3);
-        helper.setBlock(
-                decoy,
-                Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
-        final RobotEntity robot = ownedRobot(helper, CHASSIS, owner);
+        final RobotEntity robot = ownedRobot(helper, CHASSIS, owner.player());
         robot.setMode(EnumRobotMode.WORK);
         helper.succeedWhen(
                 () -> {
-                    helper.assertBlockProperty(lever, LeverBlock.POWERED, true);
-                    helper.assertBlockProperty(decoy, LeverBlock.POWERED, false);
+                    helper.assertTrue(
+                            isTranslation(
+                                    lastOverlay(owner.channel()), "robobuddy.message.done"),
+                            "The work is done");
+                    helper.assertBlockProperty(lever, LeverBlock.POWERED, false);
                 });
     }
 
