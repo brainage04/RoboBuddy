@@ -15,7 +15,6 @@ import io.github.brainage04.robobuddy.robot.EnumRobotMode;
 import io.github.brainage04.robobuddy.robot.RobotEntity;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -29,7 +28,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
@@ -63,6 +64,21 @@ import net.minecraft.world.phys.Vec3;
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric's client GameTest API is experimental
 public final class RoboBuddyShowcase {
+    /** A mood, its name for players and when it shows (RobotEntity.computeEmotion). */
+    private record Mood(EnumRobotEmotion emotion, String name, String when) {}
+
+    private static final List<Mood> MOODS =
+            List.of(
+                    new Mood(EnumRobotEmotion.IDLE_BLINK, "Idle", "nothing to do"),
+                    new Mood(EnumRobotEmotion.HAPPY, "Happy", "you are back"),
+                    new Mood(EnumRobotEmotion.CURIOUS, "Curious", "someone is near"),
+                    new Mood(EnumRobotEmotion.FOCUSED_WORKING, "Working", "sorts or farms"),
+                    new Mood(EnumRobotEmotion.COMBAT_ALERT, "Guarding", "sees a monster"),
+                    new Mood(EnumRobotEmotion.WORRIED_LOW_HP, "Worried", "low health"),
+                    new Mood(EnumRobotEmotion.SLEEPY, "Sleepy", "left in Stay"),
+                    new Mood(EnumRobotEmotion.EATING_ORE, "Eating", "you heal it"),
+                    new Mood(EnumRobotEmotion.HURT, "Hurt", "just took damage"));
+
     private static final float NORTH = 180.0F;
     private static final float WEST = 90.0F;
     private static final float SOUTH = 0.0F;
@@ -108,6 +124,9 @@ public final class RoboBuddyShowcase {
     private static final double INGREDIENT_SPACING = 0.45D;
 
     private static final float LOW_HEALTH = 5.0F;
+    private static final int HEALTH_TICKS = 80;
+    private static final double HEALTH_SPACING = 1.5D;
+    private static final double LABEL_HEIGHT = 1.7D;
     private static final int INGOTS = 3;
     private static final int SORTED_ITEMS = 16;
     private static final double ROBOT_FACE_HEIGHT = 0.9D;
@@ -126,7 +145,7 @@ public final class RoboBuddyShowcase {
     private final BlockPos input;
     private final BlockPos planksChest;
     private final BlockPos stoneChest;
-    private final BlockPos button;
+    private final BlockPos lever;
     private final BlockPos lamp;
     private final BlockPos table;
     private final BlockPos chassis;
@@ -144,7 +163,7 @@ public final class RoboBuddyShowcase {
         this.input = new BlockPos(4, floor, 3);
         this.planksChest = new BlockPos(7, floor, 3);
         this.stoneChest = new BlockPos(9, floor, 3);
-        this.button = new BlockPos(10, floor, 3);
+        this.lever = new BlockPos(10, floor, 3);
         this.lamp = new BlockPos(11, floor, 3);
         this.table = new BlockPos(13, floor, 9);
         this.chassis = new BlockPos(13, floor, 11);
@@ -185,11 +204,6 @@ public final class RoboBuddyShowcase {
 
     private void buildYard(final ServerLevel level) {
         level.setBlockAndUpdate(this.table, Blocks.CRAFTING_TABLE.defaultBlockState());
-        level.setBlockAndUpdate(this.lamp, Blocks.REDSTONE_LAMP.defaultBlockState());
-        for (int x = 2; x <= 13; x++) {
-            final BlockPos fence = new BlockPos(x, this.floor, 0);
-            level.setBlockAndUpdate(fence, Blocks.SPRUCE_LEAVES.defaultBlockState());
-        }
         this.resetWork(level);
     }
 
@@ -211,12 +225,6 @@ public final class RoboBuddyShowcase {
                 this.stoneChest,
                 Blocks.CHEST.defaultBlockState(),
                 new ItemStack(Items.COBBLESTONE));
-        level.setBlockAndUpdate(
-                this.button,
-                Blocks.STONE_BUTTON
-                        .defaultBlockState()
-                        .setValue(ButtonBlock.FACE, AttachFace.WALL)
-                        .setValue(ButtonBlock.FACING, Direction.WEST));
         final CropBlock wheat = (CropBlock) Blocks.WHEAT;
         for (final BlockPos crop : this.crops()) {
             level.setBlockAndUpdate(
@@ -276,8 +284,8 @@ public final class RoboBuddyShowcase {
         this.scene(
                 "without",
                 "No companion yet",
-                "Mixed items wait in the copper chest, and the ripe wheat waits for you",
-                player -> this.place(player, this.at(6.0D, 10.0D), NORTH),
+                "The copper chest holds a mix, the other two hold planks and cobblestone",
+                this::placeAtChests,
                 () -> {
                     this.onPlayer(
                             player -> {
@@ -295,15 +303,26 @@ public final class RoboBuddyShowcase {
                                                 .allMatch(crop -> this.isRipe(player, crop)),
                                         "The wheat must be ripe");
                             });
-                    this.walk(this.at(4.8D, 6.0D));
-                    ClientGameTestPlayerActions.turnTowards(
-                            this.context, Vec3.atCenterOf(this.input), TURN_TICKS);
-                    ClientGameTestPlayerActions.useOnBlock(this.context, this.input);
-                    this.context.waitForScreen(AbstractContainerScreen.class);
-                    this.rest(READ_TICKS);
-                    this.context.getInput().pressKey(options -> options.keyInventory);
-                    this.context.waitFor(client -> client.gui.screen() == null);
+                    this.openChests();
                 });
+    }
+
+    /** Where all three chests are within reach. */
+    private void placeAtChests(final ServerPlayer player) {
+        this.place(player, this.at(6.8D, 5.8D), Vec3.atCenterOf(this.input));
+    }
+
+    private void openChests() {
+        ClientGameTestStages.allowTurn(this.context, "Each of the three chests is opened");
+        for (final BlockPos chest : List.of(this.input, this.planksChest, this.stoneChest)) {
+            ClientGameTestPlayerActions.turnTowards(
+                    this.context, Vec3.atCenterOf(chest), TURN_TICKS);
+            ClientGameTestPlayerActions.useOnBlock(this.context, chest);
+            this.context.waitForScreen(AbstractContainerScreen.class);
+            this.rest(READ_TICKS);
+            this.context.getInput().pressKey(options -> options.keyInventory);
+            this.context.waitFor(client -> client.gui.screen() == null);
+        }
     }
 
     private void filmBuilding() {
@@ -313,7 +332,10 @@ public final class RoboBuddyShowcase {
                 "Amethyst, redstone, iron, diamond, copper and glowstone",
                 player -> {
                     player.getInventory().clearContent();
-                    this.place(player, this.at(FIRST_INGREDIENT_X - 1.6D, TABLE_Z), -WEST);
+                    this.place(
+                            player,
+                            this.at(FIRST_INGREDIENT_X - 1.6D, TABLE_Z),
+                            this.at(TABLE_X, TABLE_Z).add(0.0D, player.getEyeHeight(), 0.0D));
                     this.layOut(
                             player.level(),
                             new ItemStack(Items.AMETHYST_SHARD, 2),
@@ -333,6 +355,12 @@ public final class RoboBuddyShowcase {
                             .setBlockAndUpdate(this.chassis, Blocks.IRON_BLOCK.defaultBlockState());
                 },
                 () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The crafting table is on the other side of the yard");
+                    ClientGameTestStages.allowWalk(
+                            this.context, "Picking the first ingredient up earns an advancement");
+                    ClientGameTestStages.allowTurn(
+                            this.context, "The ingredients are ahead, the table is lower");
                     this.walk(this.at(TABLE_X, TABLE_Z));
                     this.craft(
                             List.of(
@@ -349,11 +377,12 @@ public final class RoboBuddyShowcase {
                 "assemble",
                 "Build your companion",
                 "Use the core on an iron or copper block",
-                player -> {
-                    this.hold(player, new ItemStack(ModItems.ROBOT_CORE));
-                    this.place(player, this.at(10.6D, 11.5D), -WEST);
-                },
-                this::assemble);
+                _ -> {},
+                () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The player goes on where the crafting ended");
+                    this.assemble();
+                });
     }
 
     private void filmModes() {
@@ -362,11 +391,13 @@ public final class RoboBuddyShowcase {
                 "Stay",
                 "Click it with an empty hand and it waits where it is",
                 player -> {
-                    this.place(player, this.at(5.5D, 13.5D), WEST);
+                    this.placeAtRobot(player);
                     this.spawn(player, this.at(3.3D, 13.5D), EnumRobotMode.FOLLOW, -WEST)
                             .setNoAi(true); // it keeps facing the camera
                 },
                 () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The companion stands clear of the crafting corner");
                     this.useRobot();
                     this.assertMode(EnumRobotMode.STAY);
                 });
@@ -374,12 +405,19 @@ public final class RoboBuddyShowcase {
                 "sleep",
                 "Asleep",
                 "Left alone in Stay it falls asleep, and it wakes when you come close",
-                player -> this.place(player, SLEEPER_VIEW.add(0.0D, this.floor, 0.0D), SOUTH),
+                player ->
+                        this.place(
+                                player,
+                                SLEEPER_VIEW.add(0.0D, this.floor, 0.0D),
+                                this.face(this.sleeper.position())),
                 () -> {
                     this.onPlayer(
                             player -> check(this.sleeper.isRobotSleeping(), "It must be asleep"));
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "This companion was left alone long enough to sleep");
+                    ClientGameTestStages.allowWalk(
+                            this.context, "It wakes when its owner comes close");
                     final Vec3 face = this.robotFace(this.sleeper.getId());
-                    ClientGameTestPlayerActions.turnTowards(this.context, face, TURN_TICKS);
                     this.context.getInput().holdKey(options -> options.keyUp);
                     this.context.waitFor(
                             client -> client.player.position().distanceTo(face) < NEAR_SLEEPER,
@@ -396,13 +434,20 @@ public final class RoboBuddyShowcase {
                 "It walks after you",
                 player -> {
                     this.hold(player, ItemStack.EMPTY);
-                    this.place(player, this.at(10.0D, 13.5D), -WEST);
+                    this.place(
+                            player,
+                            this.at(10.0D, 13.5D),
+                            this.at(12.0D, 13.5D).add(0.0D, player.getEyeHeight(), 0.0D));
                     this.sleeper.discard();
                     // It waits for the scene to start.
                     this.spawn(player, this.at(12.0D, 13.5D), EnumRobotMode.FOLLOW, WEST)
                             .setNoAi(true);
                 },
                 () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "Walking away needs the length of the yard");
+                    ClientGameTestStages.allowWalk(
+                            this.context, "It can only follow someone who walks");
                     this.onPlayer(player -> this.robot(player).setNoAi(false));
                     ClientGameTestPlayerActions.walkAwayFrom(
                             this.context, this.face(this.at(12.0D, 13.5D)), FOLLOW_DISTANCE);
@@ -417,44 +462,39 @@ public final class RoboBuddyShowcase {
         this.scene(
                 "work",
                 "Work",
-                "It sorts the copper chest, presses the button and replants the wheat",
+                "It sorts the copper chest and replants the wheat",
                 player -> {
                     this.resetWork(player.level());
-                    this.place(player, this.at(6.5D, 10.0D), NORTH);
+                    this.place(player, this.at(6.5D, 10.0D), this.face(this.at(6.5D, 7.7D)));
                     this.spawn(player, this.at(6.5D, 7.7D), EnumRobotMode.STAY, SOUTH);
                 },
                 () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The view has all chests and the wheat in it");
                     this.useRobot();
                     this.assertMode(EnumRobotMode.WORK);
-                    // The button springs back, so a press is remembered.
-                    final AtomicBoolean pressed = new AtomicBoolean();
                     this.awaitServer(
-                            player -> {
-                                if (player.level()
-                                        .getBlockState(this.button)
-                                        .getValue(ButtonBlock.POWERED)) {
-                                    pressed.set(true);
-                                }
-                                return pressed.get()
-                                        && this.count(player, this.planksChest, Items.OAK_PLANKS)
-                                                > SORTED_ITEMS
-                                        && this.count(player, this.stoneChest, Items.COBBLESTONE)
-                                                > SORTED_ITEMS
-                                        && this.crops().stream()
-                                                .noneMatch(crop -> this.isRipe(player, crop));
-                            },
+                            player ->
+                                    this.count(player, this.planksChest, Items.OAK_PLANKS)
+                                                    > SORTED_ITEMS
+                                            && this.count(
+                                                            player,
+                                                            this.stoneChest,
+                                                            Items.COBBLESTONE)
+                                                    > SORTED_ITEMS
+                                            && this.crops().stream()
+                                                    .noneMatch(crop -> this.isRipe(player, crop)),
                             WORK_TIMEOUT_TICKS,
-                            "the companion sorts, presses the button and harvests the wheat");
-                    this.lookAtResult("the replanted wheat", Vec3.atCenterOf(this.crops().get(1)));
+                            "the companion sorts the chest and harvests the wheat");
                 });
         this.scene(
                 "sorted",
                 "All sorted",
-                "The planks are with the planks, and the stone with the stone",
-                player -> {
-                    this.place(player, this.at(7.5D, 6.0D), NORTH);
-                },
+                "The planks went to the planks, and the cobblestone to the cobblestone",
+                this::placeAtChests,
                 () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The chests are opened from the spot of the first scene");
                     this.onPlayer(
                             player ->
                                     check(
@@ -466,13 +506,43 @@ public final class RoboBuddyShowcase {
                                                                     Items.COBBLESTONE)
                                                             == SORTED_ITEMS + 1,
                                             "Each chest must hold all items of its kind"));
-                    ClientGameTestPlayerActions.turnTowards(
-                            this.context, Vec3.atCenterOf(this.planksChest), TURN_TICKS);
-                    ClientGameTestPlayerActions.useOnBlock(this.context, this.planksChest);
-                    this.context.waitForScreen(AbstractContainerScreen.class);
-                    this.rest(READ_TICKS);
-                    this.context.getInput().pressKey(options -> options.keyInventory);
-                    this.context.waitFor(client -> client.gui.screen() == null);
+                    this.openChests();
+                });
+        this.scene(
+                "redstone",
+                "It works your redstone",
+                "After a delivery it pulls the lever or presses the button beside the chest",
+                player -> {
+                    final ServerLevel level = player.level();
+                    this.placeChest(
+                            level,
+                            this.input,
+                            Blocks.COPPER_CHEST.weathering().unaffected().defaultBlockState(),
+                            new ItemStack(Items.COBBLESTONE, SORTED_ITEMS));
+                    level.setBlockAndUpdate(this.lamp, Blocks.REDSTONE_LAMP.defaultBlockState());
+                    level.setBlockAndUpdate(
+                            this.lever,
+                            Blocks.LEVER
+                                    .defaultBlockState()
+                                    .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.WALL)
+                                    .setValue(
+                                            BlockStateProperties.HORIZONTAL_FACING,
+                                            Direction.WEST));
+                    this.place(player, this.at(8.6D, 8.2D), Vec3.atCenterOf(this.stoneChest));
+                    this.spawn(player, this.at(6.5D, 5.5D), EnumRobotMode.WORK, NORTH)
+                            .setNoAi(true); // it waits for the scene to start
+                },
+                () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The lever and the lamp are on the other side");
+                    this.onPlayer(player -> this.robot(player).setNoAi(false));
+                    this.awaitServer(
+                            player ->
+                                    player.level()
+                                            .getBlockState(this.lamp)
+                                            .getValue(BlockStateProperties.LIT),
+                            WORK_TIMEOUT_TICKS,
+                            "the companion delivers and lights the lamp");
                 });
     }
 
@@ -482,18 +552,45 @@ public final class RoboBuddyShowcase {
                 "Guard",
                 "In Work it also fights monsters that come into its area",
                 player -> {
-                    this.place(player, this.at(6.5D, 15.5D), NORTH);
+                    final BlockState air = Blocks.AIR.defaultBlockState();
+                    player.level().setBlockAndUpdate(this.lever, air);
+                    player.level().setBlockAndUpdate(this.lamp, air);
+                    this.place(player, this.at(6.5D, 15.5D), this.face(this.at(8.0D, 9.5D)));
                     this.spawn(player, this.at(6.5D, 11.5D), EnumRobotMode.WORK, NORTH);
                     this.husk(player.level(), this.at(9.5D, 7.5D), 15.0F);
                 },
                 () -> {
-                    ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.face(this.at(9.5D, 7.5D)), TURN_TICKS);
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The fight needs room, away from the chests");
                     this.awaitServer(
                             player -> this.husks(player.level()).isEmpty(),
                             FIGHT_TIMEOUT_TICKS,
                             "the companion defeats the husk");
-                    this.lookAtResult("the companion that won", this.robotFace(this.robotId()));
+                });
+        this.scene(
+                "health",
+                "How healthy is it?",
+                "The heart beats slower and dimmer, and at 30 percent it cracks and sparks fly",
+                player -> {
+                    this.hold(player, ItemStack.EMPTY);
+                    this.placeAtRobot(player);
+                    this.robots(player.level()).forEach(Entity::discard);
+                    this.addWithHealth(player, HEALTH_SPACING, 1.0F, "Full health");
+                    this.addWithHealth(player, 0.0D, 0.5F, "Half");
+                    this.addWithHealth(player, -HEALTH_SPACING, 0.2F, "Nearly broken");
+                },
+                () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The hearts are only visible from close by");
+                    this.onPlayer(
+                            player ->
+                                    check(
+                                            this.robots(player.level()).stream()
+                                                            .filter(RobotEntity::isLowHealth)
+                                                            .count()
+                                                    == 1L,
+                                            "Exactly one companion must be at low health"));
+                    this.rest(HEALTH_TICKS);
                 });
         this.scene(
                 "heal",
@@ -501,7 +598,7 @@ public final class RoboBuddyShowcase {
                 "At low health it looks worried, and every ingot or gem helps",
                 player -> {
                     this.hold(player, new ItemStack(Items.IRON_INGOT, INGOTS));
-                    this.place(player, this.at(5.5D, 13.5D), WEST);
+                    this.placeAtRobot(player);
                     final RobotEntity robot =
                             this.spawn(player, this.at(3.3D, 13.5D), EnumRobotMode.STAY, -WEST);
                     robot.setNoAi(true); // it keeps facing the camera
@@ -531,7 +628,7 @@ public final class RoboBuddyShowcase {
                 player -> {
                     this.hold(player, new ItemStack(Items.DYE.red()));
                     player.getInventory().setItem(1, new ItemStack(Items.DYE.lime()));
-                    this.place(player, this.at(5.5D, 13.5D), WEST);
+                    this.placeAtRobot(player);
                     this.spawn(player, this.at(3.3D, 13.5D), EnumRobotMode.STAY, -WEST)
                             .setNoAi(true); // it keeps facing the camera
                 },
@@ -561,7 +658,7 @@ public final class RoboBuddyShowcase {
                 "It leaves its core",
                 "A destroyed companion drops a Damaged Robot Core that nothing can burn or blow up",
                 player -> {
-                    this.place(player, this.at(6.5D, 15.0D), NORTH);
+                    this.place(player, this.at(6.5D, 15.0D), this.face(this.at(6.5D, 11.0D)));
                     this.spawn(player, this.at(6.5D, 11.0D), EnumRobotMode.WORK, NORTH)
                             .setHealth(1.0F);
                     this.husk(player.level(), this.at(6.5D, 5.0D), 20.0F);
@@ -570,25 +667,18 @@ public final class RoboBuddyShowcase {
                     this.husks(player.level()).forEach(husk -> husk.setNoAi(true));
                 },
                 () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The fight needs room, away from the player");
                     this.onPlayer(
                             player -> {
                                 this.robot(player).setNoAi(false);
                                 this.husks(player.level()).forEach(husk -> husk.setNoAi(false));
                             });
-                    ClientGameTestPlayerActions.turnTowards(
-                            this.context, this.robotFace(this.robotId()), TURN_TICKS);
                     this.awaitServer(
                             player -> !this.cores(player).isEmpty(),
                             FIGHT_TIMEOUT_TICKS,
                             "the companion drops its core");
                     this.onPlayer(player -> this.husks(player.level()).forEach(Entity::discard));
-                    this.lookAtResult(
-                            "the core on the ground",
-                            this.server.computeOnServer(
-                                    minecraftServer ->
-                                            this.cores(player(minecraftServer))
-                                                    .getFirst()
-                                                    .position()));
                 });
         this.scene(
                 "repair",
@@ -599,7 +689,7 @@ public final class RoboBuddyShowcase {
                             player,
                             new ItemStack(ModItems.DAMAGED_ROBOT_CORE),
                             new ItemStack(Items.COPPER_INGOT, 2));
-                    this.place(player, this.at(11.0D, 9.9D), -WEST);
+                    this.place(player, this.at(TABLE_X, TABLE_Z), this.tableTop());
                     player.level()
                             .setBlockAndUpdate(
                                     this.chassis,
@@ -608,19 +698,19 @@ public final class RoboBuddyShowcase {
                                             .unaffected()
                                             .defaultBlockState());
                 },
-                () ->
-                        this.craft(
-                                List.of(List.of(1), List.of(2, 3)),
-                                FIRST_INVENTORY_MENU_SLOT,
-                                ModItems.ROBOT_CORE));
+                () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The crafting table is on the other side of the yard");
+                    this.craft(
+                            List.of(List.of(1), List.of(2, 3)),
+                            FIRST_INVENTORY_MENU_SLOT,
+                            ModItems.ROBOT_CORE);
+                });
         this.scene(
                 "rebuild",
                 "Back again",
                 "Place the core again, this time on a copper block",
-                player -> {
-                    this.hold(player, new ItemStack(ModItems.ROBOT_CORE));
-                    this.place(player, this.at(10.6D, 11.5D), -WEST);
-                },
+                _ -> {},
                 this::assemble);
     }
 
@@ -631,15 +721,15 @@ public final class RoboBuddyShowcase {
                 "Nobody owns this one until you click it with an empty hand",
                 player -> {
                     this.hold(player, ItemStack.EMPTY);
-                    this.place(player, this.at(6.0D, 13.5D), WEST);
+                    this.place(player, this.at(5.5D, 13.5D), this.dispenserButton());
                     this.robots(player.level()).forEach(Entity::discard);
                     this.buildDispenser(player.level());
                 },
                 () -> {
-                    ClientGameTestPlayerActions.turnTowards(
-                            this.context,
-                            Vec3.atBottomCenterOf(this.dispenser.above()).add(0.0D, 0.06D, 0.0D),
-                            TURN_TICKS);
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The dispenser is on the other side of the yard");
+                    ClientGameTestStages.allowTurn(
+                            this.context, "The player clicks the button, then the companion");
                     ClientGameTestPlayerActions.useOnBlock(this.context, this.dispenser.above());
                     this.awaitServer(
                             player -> !this.robots(player.level()).isEmpty(),
@@ -663,21 +753,32 @@ public final class RoboBuddyShowcase {
                 "Its face shows how it feels",
                 player -> {
                     this.hold(player, ItemStack.EMPTY);
-                    this.place(player, this.at(1.3D, 13.0D), NORTH);
+                    this.place(
+                            player,
+                            this.at(1.3D, 13.0D),
+                            this.at(1.3D, 10.5D).add(0.0D, 1.3D, 0.0D));
                     this.robots(player.level()).forEach(Entity::discard);
                     final BlockState air = Blocks.AIR.defaultBlockState();
                     player.level().setBlockAndUpdate(this.dispenser.above(), air);
                     player.level().setBlockAndUpdate(this.dispenser, air);
-                    final EnumRobotEmotion[] faces = EnumRobotEmotion.values();
-                    for (int face = 0; face < faces.length; face++) {
-                        final double x = 6.5D + (face - (faces.length - 1) / 2.0D) * FACE_SPACING;
+                    for (int index = 0; index < MOODS.size(); index++) {
+                        final Mood mood = MOODS.get(index);
+                        final Vec3 spot =
+                                this.at(
+                                        6.5D + (index - (MOODS.size() - 1) / 2.0D) * FACE_SPACING,
+                                        10.5D);
                         final RobotEntity robot =
-                                this.add(player, this.at(x, 10.5D), EnumRobotMode.FOLLOW, SOUTH);
+                                this.add(player, spot, EnumRobotMode.FOLLOW, SOUTH);
                         robot.setNoAi(true);
-                        robot.express(faces[face], FOREVER_TICKS);
+                        robot.express(mood.emotion(), FOREVER_TICKS);
+                        this.label(player, spot, mood.name(), mood.when());
                     }
                 },
                 () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "Nine companions stand in a row of their own");
+                    ClientGameTestStages.allowWalk(
+                            this.context, "All nine at once would be too small to read");
                     final Set<EnumRobotEmotion> shown =
                             this.context.computeOnClient(
                                     client ->
@@ -751,8 +852,7 @@ public final class RoboBuddyShowcase {
     /** Opens the crafting table, fills the grid with the mouse and takes {@code result}. */
     private void craft(
             final List<List<Integer>> cells, final int firstMenuSlot, final Item result) {
-        ClientGameTestPlayerActions.turnTowards(
-                this.context, Vec3.atCenterOf(this.table).add(0.0D, 0.4D, 0.0D), TURN_TICKS);
+        ClientGameTestPlayerActions.turnTowards(this.context, this.tableTop(), TURN_TICKS);
         ClientGameTestPlayerActions.useOnBlock(this.context, this.table);
         this.context.waitForScreen(CraftingScreen.class);
         ClientGameTestCrafting.fillGrid(this.context, cells, firstMenuSlot);
@@ -772,9 +872,22 @@ public final class RoboBuddyShowcase {
                 ACTION_TIMEOUT_TICKS);
     }
 
+    private Vec3 tableTop() {
+        return Vec3.atCenterOf(this.table).add(0.0D, 0.4D, 0.0D);
+    }
+
+    private Vec3 dispenserButton() {
+        return Vec3.atBottomCenterOf(this.dispenser.above()).add(0.0D, 0.06D, 0.0D);
+    }
+
+    /** From the crafting table to the block beside it, without a step. */
     private void assemble() {
+        ClientGameTestStages.allowTurn(
+                this.context, "The player crafts at the table, then uses the block beside it");
         ClientGameTestPlayerActions.turnTowards(
-                this.context, Vec3.atCenterOf(this.chassis).add(0.0D, 0.3D, 0.0D), TURN_TICKS);
+                this.context,
+                Vec3.atCenterOf(this.chassis.above()).subtract(0.0D, 0.5D, 0.0D),
+                TURN_TICKS);
         ClientGameTestPlayerActions.useOnBlock(this.context, this.chassis);
         this.awaitServer(
                 player -> !this.robots(player.level()).isEmpty(),
@@ -842,14 +955,6 @@ public final class RoboBuddyShowcase {
                         item -> item.getItem().is(ModItems.DAMAGED_ROBOT_CORE));
     }
 
-    private void lookAtResult(final String shown, final Vec3 target) {
-        ClientGameTestStages.allowClosingTurn(
-                this.context,
-                shown,
-                "The companion acts on its own, so nothing else ends the scene");
-        ClientGameTestPlayerActions.turnTowards(this.context, target, TURN_TICKS);
-    }
-
     private void rest(final int ticks) {
         ClientGameTestStages.hold(this.context, ticks);
     }
@@ -895,6 +1000,33 @@ public final class RoboBuddyShowcase {
         robot.setMode(mode);
         player.level().addFreshEntity(robot);
         return robot;
+    }
+
+    private void addWithHealth(
+            final ServerPlayer player, final double aside, final float share, final String label) {
+        final Vec3 spot = this.at(3.3D, 13.5D + aside);
+        final RobotEntity robot = this.add(player, spot, EnumRobotMode.FOLLOW, -WEST);
+        robot.setNoAi(true); // it keeps facing the camera
+        robot.setHealth(robot.getMaxHealth() * share);
+        this.label(player, spot, label, Math.round(share * 100.0F) + " percent");
+    }
+
+    /** Two lines above a companion: a name in gold and what it means. */
+    private void label(
+            final ServerPlayer player, final Vec3 feet, final String name, final String meaning) {
+        final MinecraftServer minecraftServer = player.level().getServer();
+        minecraftServer
+                .getCommands()
+                .performPrefixedCommand(
+                        minecraftServer.createCommandSourceStack().withSuppressedOutput(),
+                        ("summon minecraft:text_display %s %s %s {billboard:\"center\","
+                                        + "text:[{text:\"%s\",color:\"gold\",bold:true},"
+                                        + "{text:\"\\n%s\",color:\"white\",bold:false}],"
+                                        + "transformation:{translation:[0f,0f,0f],"
+                                        + "scale:[0.5f,0.5f,0.5f],"
+                                        + "left_rotation:[0f,0f,0f,1f],"
+                                        + "right_rotation:[0f,0f,0f,1f]}}")
+                                .formatted(feet.x, feet.y + LABEL_HEIGHT, feet.z, name, meaning));
     }
 
     private void husk(final ServerLevel level, final Vec3 position, final float health) {
@@ -956,14 +1088,26 @@ public final class RoboBuddyShowcase {
         return feet.add(0.0D, ROBOT_FACE_HEIGHT, 0.0D);
     }
 
-    /** Puts the player somewhere off camera, unhurt and without anything lying around. */
-    private void place(final ServerPlayer player, final Vec3 position, final float yaw) {
+    /** Face to face with a companion at 3.3, 13.5. */
+    private void placeAtRobot(final ServerPlayer player) {
+        this.place(player, this.at(5.5D, 13.5D), this.face(this.at(3.3D, 13.5D)));
+    }
+
+    /**
+     * Puts the player somewhere off camera, unhurt, already looking at {@code target} and without
+     * anything lying around.
+     */
+    private void place(final ServerPlayer player, final Vec3 position, final Vec3 target) {
         final ServerLevel level = player.level();
         level.getEntitiesOfClass(ItemEntity.class, this.yard).forEach(Entity::discard);
+        level.getEntitiesOfClass(Display.TextDisplay.class, this.yard).forEach(Entity::discard);
         this.husks(level).forEach(Entity::discard);
         player.setGameMode(GameType.SURVIVAL);
         player.setHealth(player.getMaxHealth());
-        player.teleportTo(level, position.x, position.y, position.z, Set.of(), yaw, 15.0F, true);
+        final Vec3 view = target.subtract(position.add(0.0D, player.getEyeHeight(), 0.0D));
+        final float yaw = (float) Math.toDegrees(Mth.atan2(-view.x, view.z));
+        final float pitch = (float) Math.toDegrees(-Mth.atan2(view.y, view.horizontalDistance()));
+        player.teleportTo(level, position.x, position.y, position.z, Set.of(), yaw, pitch, true);
         player.setDeltaMovement(Vec3.ZERO);
     }
 
