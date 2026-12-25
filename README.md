@@ -11,7 +11,7 @@ RoboBuddy is a Fabric and NeoForge mod for Minecraft 26.3 that adds a craftable 
 - **Healing**: hold an ore, ingot or gem on your companion to heal it (health points: redstone/lapis 2, amethyst/raw copper 3, raw iron/gold 4, copper ingot 4.5, iron/gold ingot 6, emerald/netherite scrap 8, diamond 12, netherite ingot 20)
 - **Sorting**: in Work mode it carries items from chests and barrels within 12 blocks to the container that already holds the same item or item group, and puts everything else in an empty chest, or in one with room when none is empty
 - **Farming**: in Work mode it harvests fully grown crops and replants each for one seed
-- **Done signal**: when no work is left it chimes, waves, tells you above the hotbar what it did, and presses a button beside a chest it filled (at most once a minute)
+- **Done signal**: when no work is left it chimes, waves, tells you above the hotbar what it did, and presses a button or flicks a lever on and off beside a chest it filled (at most once a minute)
 - **Pouch**: 9 slots, shown in its hand while it carries something
 - **Guard**: in Work mode it attacks hostile mobs inside its work area, creepers excepted
 - **Emotions**: face screen, antenna color and poses for happy, curious, worried, working, sleeping and angry moods

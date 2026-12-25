@@ -10,7 +10,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -83,21 +82,21 @@ public final class DeliverTask extends ContainerTask {
             return;
         }
         this.context.countSorted(moved);
-        if (this.rememberButtonNextTo(visited.pos())) {
+        if (this.rememberSwitchNextTo(visited.pos())) {
             return;
         }
         final BlockState state = this.context.level.getBlockState(visited.pos());
         if (state.getBlock() instanceof ChestBlock
                 && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
-            this.rememberButtonNextTo(ChestBlock.getConnectedBlockPos(visited.pos(), state));
+            this.rememberSwitchNextTo(ChestBlock.getConnectedBlockPos(visited.pos(), state));
         }
     }
 
-    private boolean rememberButtonNextTo(final BlockPos chest) {
+    private boolean rememberSwitchNextTo(final BlockPos chest) {
         for (final Direction side : Direction.values()) {
             final BlockPos pos = chest.relative(side);
-            if (this.context.level.getBlockState(pos).getBlock() instanceof ButtonBlock) {
-                this.context.rememberButton(pos);
+            if (ReportTask.isSwitch(this.context.level.getBlockState(pos))) {
+                this.context.rememberSwitch(pos);
                 return true;
             }
         }

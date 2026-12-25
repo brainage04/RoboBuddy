@@ -118,6 +118,7 @@ public final class RoboBuddyGameTests {
     private static final int GROUP_COUNT = 10;
     private static final int GEM_COUNT = 3;
     private static final int SORT_DEADLINE_TICKS = 300;
+    private static final int LEVER_ON_TICKS = 15;
     private static final int QUIET_TICKS = 100;
     private static final Vec3 OWNER_SPOT = new Vec3(3.5, 1.0, 6.5);
 
@@ -1879,13 +1880,53 @@ public final class RoboBuddyGameTests {
                 });
     }
 
-    // ---- Phase 1 review gaps: levers, container changes, unreachable targets, permissions
+    // ---- Phase 1 review gaps: container changes, unreachable targets, permissions
     // ---------------
 
     @ServerGameTest(maxTicks = 400)
-    public static void leavesLeversAlone(final GameTestHelper helper) {
-        floor(helper);
+    public static void flicksLeverAndPutsItBackWhenAllIsDone(final GameTestHelper helper) {
         final ConnectedPlayer owner = connectedPlayer(helper);
+        final BlockPos lever = leverBesideWork(helper, owner, false);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertBlockProperty(lever, LeverBlock.POWERED, true))
+                .thenExecuteFor(
+                        LEVER_ON_TICKS,
+                        () -> helper.assertBlockProperty(lever, LeverBlock.POWERED, true))
+                .thenWaitUntil(
+                        () ->
+                                helper.assertTrue(
+                                        isTranslation(
+                                                lastOverlay(owner.channel()),
+                                                "robobuddy.message.done"),
+                                        "The work is done"))
+                .thenExecuteFor(
+                        QUIET_TICKS,
+                        () -> helper.assertBlockProperty(lever, LeverBlock.POWERED, false))
+                .thenSucceed();
+    }
+
+    @ServerGameTest(maxTicks = 400)
+    public static void putsAnInterruptedLeverBack(final GameTestHelper helper) {
+        final BlockPos lever = leverBesideWork(helper, connectedPlayer(helper), true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertBlockProperty(lever, LeverBlock.POWERED, false))
+                .thenExecute(
+                        () ->
+                                helper.getEntities(ModEntities.ROBOT)
+                                        .getFirst()
+                                        .setMode(EnumRobotMode.STAY))
+                .thenExecuteAfter(
+                        2, () -> helper.assertBlockProperty(lever, LeverBlock.POWERED, true))
+                .thenExecuteFor(
+                        QUIET_TICKS,
+                        () -> helper.assertBlockProperty(lever, LeverBlock.POWERED, true))
+                .thenSucceed();
+    }
+
+    /** A companion at work beside a chest with a lever, which is returned. */
+    private static BlockPos leverBesideWork(
+            final GameTestHelper helper, final ConnectedPlayer owner, final boolean powered) {
+        floor(helper);
         chest(
                 helper,
                 new BlockPos(1, 1, 1),
@@ -1895,16 +1936,12 @@ public final class RoboBuddyGameTests {
         final BlockPos lever = new BlockPos(7, 1, 3);
         helper.setBlock(
                 lever,
-                Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
-        final RobotEntity robot = ownedRobot(helper, CHASSIS, owner.player());
-        robot.setMode(EnumRobotMode.WORK);
-        helper.succeedWhen(
-                () -> {
-                    helper.assertTrue(
-                            isTranslation(lastOverlay(owner.channel()), "robobuddy.message.done"),
-                            "The work is done");
-                    helper.assertBlockProperty(lever, LeverBlock.POWERED, false);
-                });
+                Blocks.LEVER
+                        .defaultBlockState()
+                        .setValue(LeverBlock.FACE, AttachFace.FLOOR)
+                        .setValue(LeverBlock.POWERED, powered));
+        ownedRobot(helper, CHASSIS, owner.player()).setMode(EnumRobotMode.WORK);
+        return lever;
     }
 
     private static FetchTask stillFetch(

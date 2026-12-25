@@ -31,7 +31,7 @@ public final class WorkContext {
     public final RobotEntity robot;
     public final ServerLevel level;
     private final Long2LongOpenHashMap blocked = new Long2LongOpenHashMap();
-    private @Nullable BlockPos button;
+    private @Nullable BlockPos doneSwitch;
     private int itemsSorted;
     private int cropsHarvested;
     private long nextReport;
@@ -88,7 +88,7 @@ public final class WorkContext {
     public void beginShift() {
         this.itemsSorted = 0;
         this.cropsHarvested = 0;
-        this.button = null;
+        this.doneSwitch = null;
         this.nextReport = 0L;
     }
 
@@ -100,12 +100,13 @@ public final class WorkContext {
         this.cropsHarvested++;
     }
 
-    public @Nullable BlockPos button() {
-        return this.button;
+    /** The button or lever to use when all work is done. */
+    public @Nullable BlockPos doneSwitch() {
+        return this.doneSwitch;
     }
 
-    public void rememberButton(final @Nullable BlockPos pos) {
-        this.button = pos;
+    public void rememberSwitch(final @Nullable BlockPos pos) {
+        this.doneSwitch = pos;
     }
 
     public boolean isReportDue() {
