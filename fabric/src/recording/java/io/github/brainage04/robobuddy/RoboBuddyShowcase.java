@@ -8,6 +8,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
+import io.github.brainage04.minecraftmodconventions.InputOverlay;
 import io.github.brainage04.robobuddy.registry.ModEntities;
 import io.github.brainage04.robobuddy.registry.ModItems;
 import io.github.brainage04.robobuddy.robot.EnumRobotEmotion;
@@ -105,6 +106,13 @@ public final class RoboBuddyShowcase {
     private static final int SMOKE_TICKS = 45;
 
     private static final int FIGHT_TIMEOUT_TICKS = 400;
+    private static final int MESSAGE_READ_TICKS = 50;
+
+    /** How long the game shows a message above the hotbar (Hud.setOverlayMessage). */
+    private static final int MESSAGE_SHOWN_TICKS = 60;
+
+    /** The recorder keeps a clicked button lit for 0.7 seconds. */
+    private static final int CLICK_SHOWN_TICKS = 15;
 
     private static final double YARD_SOUTH = 16.5D;
 
@@ -157,6 +165,7 @@ public final class RoboBuddyShowcase {
     private final BlockPos dispenser;
     private final AABB yard;
     private RobotEntity sleeper;
+    private boolean keyboardHidden;
 
     private RoboBuddyShowcase(
             final ClientGameTestContext context,
@@ -480,6 +489,7 @@ public final class RoboBuddyShowcase {
                             this.context, "The view has all chests and the wheat in it");
                     this.useRobot();
                     this.assertMode(EnumRobotMode.WORK);
+                    this.hideKeyboard();
                     this.awaitServer(
                             player ->
                                     this.count(player, this.planksChest, Items.OAK_PLANKS)
@@ -495,7 +505,7 @@ public final class RoboBuddyShowcase {
                                                     == EnumRobotEmotion.HAPPY,
                             WORK_TIMEOUT_TICKS,
                             "the companion sorts, harvests and says that it's done");
-                    this.rest(READ_TICKS);
+                    this.rest(MESSAGE_READ_TICKS);
                 });
         this.scene(
                 "sorted",
@@ -550,6 +560,7 @@ public final class RoboBuddyShowcase {
                     ClientGameTestStages.allowNewStart(
                             this.context, "The button and the bell are on the other side");
                     this.useRobot();
+                    this.hideKeyboard();
                     this.awaitServer(
                             player ->
                                     player.level()
@@ -562,7 +573,7 @@ public final class RoboBuddyShowcase {
                                     this.robot(player).getEmotion() == EnumRobotEmotion.HAPPY,
                             ACTION_TIMEOUT_TICKS,
                             "the companion says that it's done");
-                    this.rest(READ_TICKS);
+                    this.rest(MESSAGE_READ_TICKS);
                 });
     }
 
@@ -996,6 +1007,18 @@ public final class RoboBuddyShowcase {
         ClientGameTestRecorder.showStep(this.context, id, title, subtitle);
         play.run();
         ClientGameTestStages.endStage(this.context, id);
+        if (this.keyboardHidden) {
+            this.context.waitTicks(MESSAGE_SHOWN_TICKS);
+            this.context.runOnClient(client -> InputOverlay.setEnabled(true));
+            this.keyboardHidden = false;
+        }
+    }
+
+    /** Until the scene ends, for a message above the hotbar that is as wide as the keyboard. */
+    private void hideKeyboard() {
+        this.context.waitTicks(CLICK_SHOWN_TICKS);
+        this.context.runOnClient(client -> InputOverlay.setEnabled(false));
+        this.keyboardHidden = true;
     }
 
     private List<ItemEntity> cores(final ServerPlayer player) {
