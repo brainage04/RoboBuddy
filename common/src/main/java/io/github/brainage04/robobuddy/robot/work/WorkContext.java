@@ -85,7 +85,6 @@ public final class WorkContext {
         return pos.distToCenterSqr(this.robot.position()) <= REACH_SQR;
     }
 
-    /** Starts counting again, when the owner puts the companion to work. */
     public void beginShift() {
         this.itemsSorted = 0;
         this.cropsHarvested = 0;
@@ -101,7 +100,6 @@ public final class WorkContext {
         this.cropsHarvested++;
     }
 
-    /** The button to press when all work is done, or null for none. */
     public @Nullable BlockPos button() {
         return this.button;
     }
@@ -115,7 +113,6 @@ public final class WorkContext {
                 && this.level.getGameTime() >= this.nextReport;
     }
 
-    /** Calls the owner with what was done since the last report. */
     public void report() {
         this.robot.reportDone(this.itemsSorted, this.cropsHarvested);
         this.beginShift();

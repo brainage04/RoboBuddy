@@ -36,7 +36,6 @@ public final class RobotWorkGoal extends Goal {
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
-    /** The owner put the companion to work, so its report covers what it does from now on. */
     public void beginShift() {
         if (this.context != null) {
             this.context.beginShift();

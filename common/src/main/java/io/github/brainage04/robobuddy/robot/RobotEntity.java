@@ -439,7 +439,6 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                         "robobuddy.message.mode", this.getDisplayName(), next.label()));
     }
 
-    /** All work is done: chimes, waves and tells the owner what it did. */
     public void reportDone(final int itemsSorted, final int cropsHarvested) {
         this.cheer();
         this.playSound(ModSounds.CHIME, 1.0F, CHIME_BASE_PITCH);
