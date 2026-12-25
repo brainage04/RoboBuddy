@@ -811,8 +811,7 @@ public final class RoboBuddyGameTests {
                                 helper.assertTrue(
                                         count(stone, Items.COBBLESTONE) == 1 + GROUP_COUNT,
                                         "It presses only after the last delivery"))
-                .thenWaitUntil(
-                        () -> helper.assertBlockProperty(button, ButtonBlock.POWERED, false))
+                .thenWaitUntil(() -> helper.assertBlockProperty(button, ButtonBlock.POWERED, false))
                 .thenExecuteFor(
                         QUIET_TICKS,
                         () -> {
@@ -1902,8 +1901,7 @@ public final class RoboBuddyGameTests {
         helper.succeedWhen(
                 () -> {
                     helper.assertTrue(
-                            isTranslation(
-                                    lastOverlay(owner.channel()), "robobuddy.message.done"),
+                            isTranslation(lastOverlay(owner.channel()), "robobuddy.message.done"),
                             "The work is done");
                     helper.assertBlockProperty(lever, LeverBlock.POWERED, false);
                 });

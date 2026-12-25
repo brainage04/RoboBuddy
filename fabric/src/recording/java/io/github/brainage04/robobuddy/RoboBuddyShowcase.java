@@ -569,8 +569,7 @@ public final class RoboBuddyShowcase {
                             WORK_TIMEOUT_TICKS,
                             "the companion delivers and rings the bell");
                     this.awaitServer(
-                            player ->
-                                    this.robot(player).getEmotion() == EnumRobotEmotion.HAPPY,
+                            player -> this.robot(player).getEmotion() == EnumRobotEmotion.HAPPY,
                             ACTION_TIMEOUT_TICKS,
                             "the companion says that it's done");
                     this.rest(MESSAGE_READ_TICKS);
