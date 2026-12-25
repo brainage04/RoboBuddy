@@ -486,7 +486,11 @@ public final class RoboBuddyShowcase {
                 "sorted",
                 "All sorted",
                 "The planks went to the planks, and the cobblestone to the cobblestone",
-                this::placeAtChests,
+                player -> {
+                    this.placeAtChests(player);
+                    this.spawn(player, this.at(2.2D, 4.8D), EnumRobotMode.WORK, SOUTH)
+                            .setNoAi(true); // clear of the chests, which the player opens
+                },
                 () -> {
                     ClientGameTestStages.allowNewStart(
                             this.context, "The chests are opened from the spot of the first scene");
