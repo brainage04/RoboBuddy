@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
@@ -56,9 +57,23 @@ public final class WorkContext {
         this.blocked.put(pos.asLong(), this.level.getGameTime() + BLOCK_TICKS);
     }
 
+    /** False when no path leads there. A task asks again while it walks. */
     public boolean moveNear(final @NotNull BlockPos pos) {
         final Vec3 center = Vec3.atCenterOf(pos);
-        return this.robot.getNavigation().moveTo(center.x, center.y, center.z, 1, WORK_SPEED);
+        return !this.canFindPath()
+                || this.robot.getNavigation().moveTo(center.x, center.y, center.z, 1, WORK_SPEED);
+    }
+
+    public boolean moveTo(final @NotNull Entity entity) {
+        return !this.canFindPath() || this.robot.getNavigation().moveTo(entity, 1, WORK_SPEED);
+    }
+
+    /**
+     * Off the ground the game finds no path to anywhere (GroundPathNavigation.canUpdatePath), which
+     * says nothing about the spot.
+     */
+    private boolean canFindPath() {
+        return this.robot.onGround() || this.robot.isInLiquid();
     }
 
     public boolean isNear(final @NotNull BlockPos pos) {

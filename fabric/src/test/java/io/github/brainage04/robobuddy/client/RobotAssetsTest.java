@@ -23,6 +23,9 @@ class RobotAssetsTest {
     private static final int HEART_HEIGHT = 6;
     private static final int[] HEART_CELL = {0, 0};
     private static final int[] HEART_LOW_CELL = {8, 0};
+    private static final int[] DYED_HEART_CELL = {16, 0};
+    private static final int[] DYED_HEART_LOW_CELL = {24, 0};
+    private static final int[] DYED_HEART_SHINE_CELL = {32, 0};
     private static final int[] BULB_FACE_NORTH = {4, 49};
     private static final int BULB_FACE_SIZE = 4;
 
@@ -95,6 +98,35 @@ class RobotAssetsTest {
         assertEquals(
                 BULB_FACE_SIZE * BULB_FACE_SIZE,
                 lit(glow, BULB_FACE_NORTH[0], BULB_FACE_NORTH[1], BULB_FACE_SIZE, BULB_FACE_SIZE));
+    }
+
+    @Test
+    void dyedHeartHasTheShapeOfTheUndyedOne() throws IOException {
+        final BufferedImage glow = load("entity/robot_glow.png");
+        assertEquals(
+                1,
+                lit(
+                        glow,
+                        DYED_HEART_SHINE_CELL[0],
+                        DYED_HEART_SHINE_CELL[1],
+                        HEART_WIDTH,
+                        HEART_HEIGHT));
+        for (int y = 0; y < HEART_HEIGHT; y++) {
+            for (int x = 0; x < HEART_WIDTH; x++) {
+                assertEquals(
+                        lit(glow, HEART_CELL[0] + x, HEART_CELL[1] + y, 1, 1),
+                        lit(glow, DYED_HEART_CELL[0] + x, DYED_HEART_CELL[1] + y, 1, 1)
+                                + lit(
+                                        glow,
+                                        DYED_HEART_SHINE_CELL[0] + x,
+                                        DYED_HEART_SHINE_CELL[1] + y,
+                                        1,
+                                        1));
+                assertEquals(
+                        lit(glow, HEART_LOW_CELL[0] + x, HEART_LOW_CELL[1] + y, 1, 1),
+                        lit(glow, DYED_HEART_LOW_CELL[0] + x, DYED_HEART_LOW_CELL[1] + y, 1, 1));
+            }
+        }
     }
 
     @Test

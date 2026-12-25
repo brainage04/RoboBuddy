@@ -52,6 +52,9 @@ CHAR_COLOURS = {
     "H": HEART,
     "h": HEART_HI,
     "d": (150, 30, 70),
+    # neutral: the renderer tints a dyed heart and its shine
+    "N": WHITE,
+    "n": (150, 150, 150),
 }
 
 
@@ -137,6 +140,9 @@ STALK = (39, 33, 1, 3, 1)
 BULB = (0, 45, 4, 4, 4)
 HEART_CELL = (0, 0)
 HEART_LOW_CELL = (8, 0)
+DYED_HEART_CELL = (16, 0)
+DYED_HEART_LOW_CELL = (24, 0)
+DYED_HEART_SHINE_CELL = (32, 0)
 FACE_W, FACE_H = 9, 6
 FACE_CELLS = {
     "happy": (0, 8),
@@ -345,6 +351,9 @@ def robot_glow():
     img = Image(TEX, TEX)
     stamp(img, HEART_CELL, HEART_ROWS)
     stamp(img, HEART_LOW_CELL, HEART_LOW_ROWS)
+    stamp(img, DYED_HEART_CELL, [row.replace("h", ".").replace("H", "N") for row in HEART_ROWS])
+    stamp(img, DYED_HEART_LOW_CELL, [row.replace("d", "n") for row in HEART_LOW_ROWS])
+    stamp(img, DYED_HEART_SHINE_CELL, [row.replace("H", ".").replace("h", "N") for row in HEART_ROWS])
     for name, origin in FACE_CELLS.items():
         stamp(img, origin, FACE_ROWS[name])
 
