@@ -8,7 +8,7 @@ RoboBuddy is a Fabric and NeoForge mod for Minecraft 26.3 that adds a craftable 
 - **Assembly**: place a Robot Core on an Iron Block or any Copper Block (or use the core on the block) to build a companion that you own
 - **Taming**: a companion nobody owns joins whoever clicks it with an empty hand
 - **Modes**: Follow, Stay and Work, switched with an empty hand or sneak + use on your companion
-- **Healing**: hold an ore, ingot or gem on your companion to heal it (health points: redstone/lapis 2, amethyst/raw copper 3, raw iron/gold 4, copper ingot 5, iron/gold ingot 6, emerald/netherite scrap 8, diamond 12, netherite ingot 20)
+- **Healing**: hold an ore, ingot or gem on your companion to heal it (health points: redstone/lapis 2, amethyst/raw copper 3, raw iron/gold 4, copper ingot 4.5, iron/gold ingot 6, emerald/netherite scrap 8, diamond 12, netherite ingot 20)
 - **Sorting**: in Work mode it carries items from chests and barrels within 12 blocks to the container that already holds the same item or item group, and stashes the rest in a chest with room
 - **Farming**: in Work mode it harvests fully grown crops and replants each for one seed
 - **Redstone**: after a delivery it presses a button or lever next to the destination

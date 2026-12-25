@@ -397,14 +397,13 @@ public final class RoboBuddyGameTests {
             helper.assertTrue(stack.getCount() == 1, ore + " is used up one at a time");
         }
         helper.assertTrue(
-                RobotHealing.amount(Items.IRON_INGOT) > RobotHealing.amount(Items.RAW_IRON)
-                        && RobotHealing.amount(Items.COPPER_INGOT)
-                                > RobotHealing.amount(Items.RAW_COPPER)
-                        && RobotHealing.amount(Items.GOLD_INGOT)
-                                > RobotHealing.amount(Items.RAW_GOLD)
-                        && RobotHealing.amount(Items.NETHERITE_INGOT)
-                                > RobotHealing.amount(Items.DIAMOND),
-                "Smelted ores heal more than raw ones, and netherite more than diamond");
+                RobotHealing.amount(Items.COPPER_INGOT) == 4.5F
+                        && RobotHealing.amount(Items.IRON_INGOT) == 6.0F
+                        && RobotHealing.amount(Items.GOLD_INGOT) == 6.0F,
+                "An ingot heals 1.5 times what its raw ore does");
+        helper.assertTrue(
+                RobotHealing.amount(Items.NETHERITE_INGOT) > RobotHealing.amount(Items.DIAMOND),
+                "Netherite heals more than diamond");
         robot.setHealth(LOW_HEALTH);
         final ItemStack apples = new ItemStack(Items.APPLE, 2);
         owner.setItemInHand(InteractionHand.MAIN_HAND, apples);
