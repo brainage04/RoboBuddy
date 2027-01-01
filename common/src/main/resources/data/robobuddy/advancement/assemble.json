@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": { "id": "minecraft:iron_block", "count": 1 },
+    "title": { "translate": "advancements.robobuddy.assemble.title" },
+    "description": { "translate": "advancements.robobuddy.assemble.description" },
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "robobuddy:robot_core",
+  "criteria": {
+    "assembled": {
+      "trigger": "minecraft:summoned_entity",
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": { "minecraft:entity_type": "robobuddy:robot" }
+        }
+      }
+    }
+  },
+  "requirements": [ [ "assembled" ] ],
+  "rewards": { "experience": 250 },
+  "sends_telemetry_event": true
+}

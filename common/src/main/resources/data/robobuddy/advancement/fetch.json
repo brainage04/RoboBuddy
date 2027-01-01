@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "id": "minecraft:chest", "count": 1 },
+    "title": { "translate": "advancements.robobuddy.fetch.title" },
+    "description": { "translate": "advancements.robobuddy.fetch.description" },
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "robobuddy:feed",
+  "criteria": {
+    "fetched": { "trigger": "robobuddy:milestone", "conditions": { "milestone": "fetched" } }
+  },
+  "requirements": [ [ "fetched" ] ],
+  "rewards": { "experience": 100 },
+  "sends_telemetry_event": true
+}

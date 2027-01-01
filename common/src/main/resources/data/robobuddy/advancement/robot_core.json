@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "id": "robobuddy:robot_core", "count": 1 },
+    "title": { "translate": "advancements.robobuddy.robot_core.title" },
+    "description": { "translate": "advancements.robobuddy.robot_core.description" },
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "robobuddy:root",
+  "criteria": {
+    "got_robot_core": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "robobuddy:robot_core" } ] } }
+  },
+  "requirements": [ [ "got_robot_core" ] ],
+  "rewards": { "experience": 100 },
+  "sends_telemetry_event": true
+}

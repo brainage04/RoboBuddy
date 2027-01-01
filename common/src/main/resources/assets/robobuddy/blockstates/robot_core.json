@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "robobuddy:block/robot_core" },
+    "facing=east": { "model": "robobuddy:block/robot_core", "y": 90 },
+    "facing=south": { "model": "robobuddy:block/robot_core", "y": 180 },
+    "facing=west": { "model": "robobuddy:block/robot_core", "y": 270 }
+  }
+}

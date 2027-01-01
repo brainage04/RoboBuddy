@@ -1,0 +1,16 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}-gametest",
+	"version": "${mod_version}",
+	"name": "${mod_name} Game Tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"io.github.brainage04.robobuddy.RoboBuddyClientGameTest",
+			"io.github.brainage04.robobuddy.RoboBuddyVanillaServerClientGameTest"
+		],
+		"fabric-gametest": [
+			"io.github.brainage04.robobuddy.gametest.FabricServerGameTests"
+		]
+	}
+}

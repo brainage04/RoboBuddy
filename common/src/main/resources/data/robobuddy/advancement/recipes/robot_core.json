@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": { "trigger": "minecraft:recipe_unlocked", "conditions": { "recipes": "robobuddy:robot_core" } },
+    "got_amethyst_shard": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "minecraft:amethyst_shard" } ] } },
+    "got_redstone_block": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "minecraft:redstone_block" } ] } },
+    "got_iron_block": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "minecraft:iron_block" } ] } },
+    "got_diamond": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "minecraft:diamond" } ] } },
+    "got_copper_ingot": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "minecraft:copper_ingot" } ] } },
+    "got_glowstone": { "trigger": "minecraft:inventory_changed", "conditions": { "items": [ { "items": "minecraft:glowstone" } ] } }
+  },
+  "requirements": [
+    [ "has_the_recipe", "got_amethyst_shard" ],
+    [ "has_the_recipe", "got_redstone_block" ],
+    [ "has_the_recipe", "got_iron_block" ],
+    [ "has_the_recipe", "got_diamond" ],
+    [ "has_the_recipe", "got_copper_ingot" ],
+    [ "has_the_recipe", "got_glowstone" ]
+  ],
+  "rewards": { "recipes": [ "robobuddy:robot_core" ] }
+}

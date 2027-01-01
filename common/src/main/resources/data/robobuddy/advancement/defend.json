@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "id": "minecraft:iron_sword", "count": 1 },
+    "title": { "translate": "advancements.robobuddy.defend.title" },
+    "description": { "translate": "advancements.robobuddy.defend.description" },
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "robobuddy:feed",
+  "criteria": {
+    "defended": { "trigger": "robobuddy:milestone", "conditions": { "milestone": "defended" } }
+  },
+  "requirements": [ [ "defended" ] ],
+  "rewards": { "experience": 150 },
+  "sends_telemetry_event": true
+}

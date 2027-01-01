@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "io.github.brainage04.robobuddy.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AnvilMenuMixin"
+  ],
+  "client": [
+    "HotbarMixin",
+    "MultiPlayerGameModeMixin"
+  ],
+  "server": [
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
