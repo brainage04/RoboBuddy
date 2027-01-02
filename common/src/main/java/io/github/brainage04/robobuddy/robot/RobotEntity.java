@@ -47,6 +47,7 @@ import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
@@ -206,6 +207,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                 PRIORITY_SURVIVE,
                 new TamableAnimal.TamableAnimalPanicGoal(
                         PANIC_SPEED, DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES));
+        // The path finder leads through closed wooden doors.
+        this.goalSelector.addGoal(PRIORITY_SURVIVE, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(PRIORITY_SIT, new SitWhenOrderedToGoal(this));
         this.goalSelector.addGoal(
                 PRIORITY_AVOID_CREEPER,
