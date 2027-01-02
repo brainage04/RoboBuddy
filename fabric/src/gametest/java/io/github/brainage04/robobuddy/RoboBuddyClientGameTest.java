@@ -8,6 +8,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 public final class RoboBuddyClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
-        RoboBuddyShowcase.run(context);
+        if (!JourneyComparison.isRequested() && !JourneyTerrainBenchmark.isRequested()) {
+            RoboBuddyShowcase.run(context);
+        }
     }
 }

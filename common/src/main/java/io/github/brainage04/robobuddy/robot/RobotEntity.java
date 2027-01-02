@@ -1,5 +1,6 @@
 package io.github.brainage04.robobuddy.robot;
 
+import io.github.brainage04.pathfinding.PlayerMotion.Input;
 import io.github.brainage04.robobuddy.registry.ModComponents;
 import io.github.brainage04.robobuddy.registry.ModItems;
 import io.github.brainage04.robobuddy.registry.ModParticles;
@@ -10,6 +11,8 @@ import io.github.brainage04.robobuddy.robot.goal.RobotFollowGoal;
 import io.github.brainage04.robobuddy.robot.goal.RobotGuardTargetGoal;
 import io.github.brainage04.robobuddy.robot.goal.RobotHomeGoal;
 import io.github.brainage04.robobuddy.robot.goal.RobotWorkGoal;
+import io.github.brainage04.robobuddy.robot.navigation.RobotControls;
+import io.github.brainage04.robobuddy.robot.navigation.RobotNavigation;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -40,6 +43,7 @@ import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -47,12 +51,14 @@ import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
@@ -68,6 +74,8 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -122,6 +130,12 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     private static final double KNOCKBACK_RESISTANCE = 0.3;
     private static final double FOLLOW_RANGE = 32.0;
     private static final double STEP_HEIGHT = 1.0;
+    private static final float PLAYER_STEP_HEIGHT = 0.6F;
+    private static final float PLAYER_SPRINT_AIR_SPEED = 0.025999999F;
+    private static final float MINOR_COLLISION_ANGLE = 0.13962634F;
+    private static final double EDGE_STEP = 0.05;
+    private static final float STILL_MOVEMENT_SQR = 1.0E-5F;
+    private static final double BOX_MARGIN = 1.0E-7;
     private static final float LOW_HEALTH_FRACTION = 0.3F;
     private static final float SIT_DISTANCE_START = 8.0F;
     private static final float FOLLOW_STOP_DISTANCE = 2.5F;
@@ -179,6 +193,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
     public RobotEntity(
             final @NotNull EntityType<? extends RobotEntity> type, final @NotNull Level level) {
         super(type, level);
+        this.moveControl = new RobotControls.Move(this);
+        this.jumpControl = new RobotControls.Jump(this);
         this.getNavigation().setRequiredPathLength((float) FOLLOW_RANGE);
         this.getNavigation().setCanOpenDoors(true);
         this.setPersistenceRequired();
@@ -186,6 +202,97 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
         for (final EnumRobotAction action : EnumRobotAction.values()) {
             this.animations.put(action, new AnimationState());
         }
+    }
+
+    @Override
+    protected @NotNull PathNavigation createNavigation(final @NotNull Level level) {
+        return new RobotNavigation(this, level);
+    }
+
+    /**
+     * The keys a journey presses this tick, or null while the game's own controls move the robot.
+     */
+    public @Nullable Input keys() {
+        return this.getNavigation() instanceof final RobotNavigation robot ? robot.keys() : null;
+    }
+
+    @Override
+    public void remove(final @NotNull RemovalReason reason) {
+        if (reason.shouldDestroy() && this.getNavigation() instanceof final RobotNavigation robot) {
+            robot.leave();
+        }
+        super.remove(reason);
+    }
+
+    // Journeys predict player movement, so a robot on one moves like a player: the rest of
+    // LocalPlayer's and Player's movement rules follow.
+    @Override
+    public float maxUpStep() {
+        return this.keys() == null ? super.maxUpStep() : PLAYER_STEP_HEIGHT;
+    }
+
+    @Override
+    protected float getFlyingSpeed() {
+        return this.keys() != null && this.isSprinting()
+                ? PLAYER_SPRINT_AIR_SPEED
+                : super.getFlyingSpeed();
+    }
+
+    @Override
+    protected boolean isHorizontalCollisionMinor(final @NotNull Vec3 movement) {
+        final double length = movement.horizontalDistance();
+        if (this.keys() == null || this.zza == 0.0F || length * length < STILL_MOVEMENT_SQR) {
+            return super.isHorizontalCollisionMinor(movement);
+        }
+        final double angle = Math.toRadians(this.getYRot());
+        final double along = -Math.sin(angle) * movement.x + Math.cos(angle) * movement.z;
+        return Math.acos(along / length) < MINOR_COLLISION_ANGLE;
+    }
+
+    @Override
+    protected @NotNull Vec3 maybeBackOffFromEdge(
+            final @NotNull Vec3 delta, final @NotNull MoverType type) {
+        final float drop = this.maxUpStep();
+        if (this.keys() == null
+                || delta.y > 0.0
+                || type != MoverType.SELF
+                || !this.isShiftKeyDown()
+                || !(this.onGround()
+                        || this.fallDistance < drop
+                                && !this.canFall(0.0, 0.0, drop - this.fallDistance))) {
+            return delta;
+        }
+        double x = delta.x;
+        double z = delta.z;
+        while (x != 0.0 && this.canFall(x, 0.0, drop)) {
+            x = towardZero(x);
+        }
+        while (z != 0.0 && this.canFall(0.0, z, drop)) {
+            z = towardZero(z);
+        }
+        while (x != 0.0 && z != 0.0 && this.canFall(x, z, drop)) {
+            x = towardZero(x);
+            z = towardZero(z);
+        }
+        return new Vec3(x, delta.y, z);
+    }
+
+    private static double towardZero(final double movement) {
+        return Math.abs(movement) <= EDGE_STEP ? 0.0 : movement - Math.signum(movement) * EDGE_STEP;
+    }
+
+    private boolean canFall(final double x, final double z, final double drop) {
+        final AABB box = this.getBoundingBox();
+        return this.level()
+                .noCollision(
+                        this,
+                        new AABB(
+                                box.minX + BOX_MARGIN + x,
+                                box.minY - drop - BOX_MARGIN,
+                                box.minZ + BOX_MARGIN + z,
+                                box.maxX - BOX_MARGIN + x,
+                                box.minY,
+                                box.maxZ - BOX_MARGIN + z));
     }
 
     public static @NotNull AttributeSupplier.Builder createAttributes() {
@@ -206,6 +313,8 @@ public final class RobotEntity extends TamableAnimal implements ContainerUser, I
                 PRIORITY_SURVIVE,
                 new TamableAnimal.TamableAnimalPanicGoal(
                         PANIC_SPEED, DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES));
+        // The path finder leads through closed wooden doors.
+        this.goalSelector.addGoal(PRIORITY_SURVIVE, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(PRIORITY_SIT, new SitWhenOrderedToGoal(this));
         this.goalSelector.addGoal(
                 PRIORITY_AVOID_CREEPER,

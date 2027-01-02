@@ -1,0 +1,4 @@
+// The path finder is a copy of a separate project with its own style and tests, and is replaced whole.
+tasks.withType(Checkstyle).configureEach {
+	exclude 'io/github/brainage04/pathfinding/**'
+}
